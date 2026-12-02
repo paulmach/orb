@@ -59,6 +59,9 @@ layers.Simplify(simplify.DouglasPeucker(1.0))
 // In this case lines shorter than 1, and areas smaller than 1.
 layers.RemoveEmpty(1.0, 1.0)
 
+// Normalize winding after projection when the input rings may have either orientation.
+layers.Rewind()
+
 // encoding using the Mapbox Vector Tile protobuf encoding.
 data, err := mvt.Marshal(layers) // this data is NOT gzipped.
 
