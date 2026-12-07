@@ -117,6 +117,32 @@ func TestRingContains(t *testing.T) {
 	}
 }
 
+func TestPolygonContainsHoleBoundary(t *testing.T) {
+	p := orb.Polygon{
+		{{190, 190}, {360, 20}, {20, 20}, {190, 190}},
+		{{280, 50}, {100, 50}, {190, 140}, {280, 50}},
+	}
+
+	for _, tc := range []struct {
+		point orb.Point
+		want  bool
+	}{
+		{orb.Point{280, 50}, true},   // first and last vertex of the hole
+		{orb.Point{190, 50}, true},   // on a hole edge
+		{orb.Point{190, 51}, false},  // inside the hole
+		{orb.Point{190, 49}, true},   // just outside the hole
+		{orb.Point{190, 190}, true},  // outer boundary
+		{orb.Point{190, 191}, false}, // outside the polygon
+	} {
+		if got := PolygonContains(p, tc.point); got != tc.want {
+			t.Errorf("PolygonContains(%v) = %v, want %v", tc.point, got, tc.want)
+		}
+		if got := MultiPolygonContains(orb.MultiPolygon{p}, tc.point); got != tc.want {
+			t.Errorf("MultiPolygonContains(%v) = %v, want %v", tc.point, got, tc.want)
+		}
+	}
+}
+
 func TestPolygonContains(t *testing.T) {
 	// should exclude holes
 	p := orb.Polygon{
