@@ -9,19 +9,24 @@ import (
 // RingContains returns true if the point is inside the ring.
 // Points on the boundary are considered in.
 func RingContains(r orb.Ring, point orb.Point) bool {
+	contains, _ := ringContains(r, point)
+	return contains
+}
+
+func ringContains(r orb.Ring, point orb.Point) (contains, onBoundary bool) {
 	if !r.Bound().Contains(point) {
-		return false
+		return false, false
 	}
 
 	c, on := rayIntersect(point, r[0], r[len(r)-1])
 	if on {
-		return true
+		return true, true
 	}
 
 	for i := 0; i < len(r)-1; i++ {
 		inter, on := rayIntersect(point, r[i], r[i+1])
 		if on {
-			return true
+			return true, true
 		}
 
 		if inter {
@@ -29,7 +34,7 @@ func RingContains(r orb.Ring, point orb.Point) bool {
 		}
 	}
 
-	return c
+	return c, false
 }
 
 // PolygonContains checks if the point is within the polygon.
@@ -40,8 +45,9 @@ func PolygonContains(p orb.Polygon, point orb.Point) bool {
 	}
 
 	for i := 1; i < len(p); i++ {
-		if RingContains(p[i], point) {
-			return false
+		if contains, onBoundary := ringContains(p[i], point); contains {
+			// The boundary of a hole is part of the polygon.
+			return onBoundary
 		}
 	}
 
