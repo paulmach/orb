@@ -20,9 +20,10 @@ type VisvalingamSimplifier struct {
 }
 
 // Visvalingam creates a new VisvalingamSimplifier.
-// If minPointsToKeep is 0 the algorithm will keep at least 2 points for lines,
-// 3 for non-closed rings and 4 for closed rings. However it is still possible
-// for the simplification to create self-intersections.
+// If minPointsToKeep is 0, or below the minimum for the geometry, the algorithm
+// will keep at least 2 points for lines, 3 for non-closed rings and 4 for closed
+// rings. However it is still possible for the simplification to create
+// self-intersections.
 func Visvalingam(threshold float64, minPointsToKeep int) *VisvalingamSimplifier {
 	return &VisvalingamSimplifier{
 		Threshold: threshold,
@@ -41,9 +42,10 @@ func VisvalingamThreshold(threshold float64) *VisvalingamSimplifier {
 
 // VisvalingamKeep runs the Visvalingam-Whyatt algorithm removing
 // triangles of minimum area until we're down to `minPointsToKeep` number of points.
-// If minPointsToKeep is 0 the algorithm will keep at least 2 points for lines,
-// 3 for non-closed rings and 4 for closed rings. However it is still possible
-// for the simplification to create self-intersections.
+// If minPointsToKeep is 0, or below the minimum for the geometry, the algorithm
+// will keep at least 2 points for lines, 3 for non-closed rings and 4 for closed
+// rings. However it is still possible for the simplification to create
+// self-intersections.
 func VisvalingamKeep(minPointsToKeep int) *VisvalingamSimplifier {
 	return Visvalingam(math.MaxFloat64, minPointsToKeep)
 }
@@ -53,17 +55,17 @@ func (s *VisvalingamSimplifier) simplify(ls orb.LineString, area, wim bool) (orb
 		return ls, nil
 	}
 
-	toKeep := s.ToKeep
-	if toKeep == 0 {
-		if area {
-			if ls[0] == ls[len(ls)-1] {
-				toKeep = 4
-			} else {
-				toKeep = 3
-			}
+	minToKeep := 2
+	if area {
+		if ls[0] == ls[len(ls)-1] {
+			minToKeep = 4
 		} else {
-			toKeep = 2
+			minToKeep = 3
 		}
+	}
+	toKeep := s.ToKeep
+	if toKeep < minToKeep {
+		toKeep = minToKeep
 	}
 
 	var indexMap []int
