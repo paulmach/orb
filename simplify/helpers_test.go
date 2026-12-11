@@ -35,4 +35,13 @@ func TestMultiPolygon(t *testing.T) {
 	if len(mp) != 1 {
 		t.Errorf("should remove empty polygon")
 	}
+
+	noRings := orb.MultiPolygon{
+		{},
+		{{{0, 0}, {1, 0}, {1, 1}, {0, 0}}},
+	}
+	noRings = DouglasPeucker(0).MultiPolygon(noRings)
+	if len(noRings) != 1 {
+		t.Errorf("should remove polygon with no rings")
+	}
 }
