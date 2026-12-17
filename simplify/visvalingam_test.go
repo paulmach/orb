@@ -279,3 +279,23 @@ func TestDoubleTriangleArea(t *testing.T) {
 		})
 	}
 }
+
+func TestVisvalingamKeepBelowMinimum(t *testing.T) {
+	line := orb.LineString{{0, 0}, {1, 1}, {0, 2}}
+	got, indexMap := VisvalingamKeep(1).simplify(line, false, true)
+	if expected := (orb.LineString{{0, 0}, {0, 2}}); !got.Equal(expected) {
+		t.Fatalf("got %v, want %v", got, expected)
+	}
+	if expected := []int{0, 2}; !reflect.DeepEqual(indexMap, expected) {
+		t.Fatalf("got index map %v, want %v", indexMap, expected)
+	}
+
+	ring := orb.LineString{{0, 0}, {1, 1}, {0, 2}, {1, 3}, {0, 0}}
+	got, _ = VisvalingamKeep(1).simplify(ring, true, true)
+	if len(got) < 4 {
+		t.Fatalf("got %d points, want at least 4: %v", len(got), got)
+	}
+	if got[0] != got[len(got)-1] {
+		t.Fatalf("simplified ring is not closed: %v", got)
+	}
+}
