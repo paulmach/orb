@@ -305,3 +305,43 @@ func TestCentroidArea_Bound(t *testing.T) {
 		t.Errorf("area should be zero: %f", area)
 	}
 }
+
+func TestCentroidArea_CollectionWithoutArea(t *testing.T) {
+	tests := []struct {
+		name string
+		g    orb.Collection
+		want orb.Point
+	}{
+		{
+			"empty higher dimensions",
+			orb.Collection{orb.Polygon{}, orb.LineString{}, orb.Point{10, 10}},
+			orb.Point{10, 10},
+		},
+		{
+			"points in nested collections",
+			orb.Collection{orb.Point{0, 0}, orb.Collection{orb.MultiPoint{{3, 3}, {6, 6}}}},
+			orb.Point{3, 3},
+		},
+		{
+			"weight lines by length and ignore points",
+			orb.Collection{
+				orb.Polygon{}, orb.Point{100, 100}, orb.LineString{{0, 0}, {2, 0}},
+				orb.Collection{orb.MultiLineString{{{0, 4}, {6, 4}}}},
+			},
+			orb.Point{2.5, 3},
+		},
+		{
+			"empty collection",
+			orb.Collection{orb.MultiPolygon{}, orb.MultiLineString{}, orb.MultiPoint{}},
+			orb.Point{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, area := CentroidArea(tt.g)
+			if got != tt.want || area != 0 {
+				t.Errorf("CentroidArea(%v) = %v, %v; want %v, 0", tt.g, got, area, tt.want)
+			}
+		})
+	}
+}

@@ -263,7 +263,7 @@ func collectionCentroidArea(c orb.Collection) (orb.Point, float64) {
 	}
 
 	if area == 0 {
-		return orb.Point{}, 0
+		return collectionCentroidWithoutArea(c), 0
 	}
 
 	point[0] /= area
@@ -281,4 +281,60 @@ func maxDim(c orb.Collection) int {
 	}
 
 	return max
+}
+
+func collectionCentroidWithoutArea(c orb.Collection) orb.Point {
+	var points, lines orb.Point
+	var count int
+	var length float64
+
+	addPoint := func(p orb.Point) {
+		points[0] += p[0]
+		points[1] += p[1]
+		count++
+	}
+	addLine := func(l orb.LineString) {
+		if len(l) == 0 {
+			return
+		}
+		p, d := lineStringCentroidDist(l)
+		if d == 0 {
+			addPoint(p)
+			return
+		}
+		lines[0] += p[0] * d
+		lines[1] += p[1] * d
+		length += d
+	}
+
+	var visit func(orb.Collection)
+	visit = func(collection orb.Collection) {
+		for _, g := range collection {
+			switch g := g.(type) {
+			case orb.Point:
+				addPoint(g)
+			case orb.MultiPoint:
+				for _, p := range g {
+					addPoint(p)
+				}
+			case orb.LineString:
+				addLine(g)
+			case orb.MultiLineString:
+				for _, l := range g {
+					addLine(l)
+				}
+			case orb.Collection:
+				visit(g)
+			}
+		}
+	}
+	visit(c)
+
+	if length > 0 {
+		return orb.Point{lines[0] / length, lines[1] / length}
+	}
+	if count != 0 {
+		return orb.Point{points[0] / float64(count), points[1] / float64(count)}
+	}
+	return orb.Point{}
 }
