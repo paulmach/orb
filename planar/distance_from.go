@@ -97,6 +97,9 @@ func DistanceFromWithIndex(g orb.Geometry, p orb.Point) (float64, int) {
 
 		return dist, index
 	case orb.Bound:
+		if g.IsEmpty() {
+			return math.Inf(1), -1
+		}
 		return DistanceFromWithIndex(g.ToRing(), p)
 	}
 
