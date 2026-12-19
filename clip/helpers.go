@@ -160,6 +160,7 @@ func MultiLineString(b orb.Bound, mls orb.MultiLineString, opts ...Option) orb.M
 }
 
 // Ring clips the ring to the bounding box and returns another ring.
+// A closed ring touching one side from outside at a single vertex returns nil.
 // This operation will modify the input by using as a scratch space
 // so clone if necessary.
 func Ring(b orb.Bound, r orb.Ring) orb.Ring {

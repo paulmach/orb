@@ -53,6 +53,31 @@ func TestGeometry(t *testing.T) {
 	}
 }
 
+func TestPolygonPointContact(t *testing.T) {
+	box := orb.Bound{Min: orb.Point{0, 0}, Max: orb.Point{2, 2}}
+	for _, r := range []orb.Ring{
+		{{-1, 0}, {0, 1}, {-1, 2}, {-1, 0}},
+		{{-1, 0.7}, {0, 0.1}, {-1, 0}, {-1, 0.7}},
+		{{0, 1}, {-1, 2}, {-1, 0}, {0, 1}},
+	} {
+		if got := Polygon(box, orb.Polygon{r}); got != nil {
+			t.Errorf("expected no polygon at a single point of contact, got %v", got)
+		}
+	}
+
+	edge := orb.Ring{{-1, 0}, {0, 0}, {0, 2}, {-1, 0}}
+	if got := Ring(box, edge); len(got) == 0 {
+		t.Error("expected to retain an edge shared with the box")
+	}
+
+	outer := orb.Ring{{-2, -1}, {3, -1}, {3, 3}, {-2, 3}, {-2, -1}}
+	hole := orb.Ring{{-1, 0}, {-1, 2}, {0, 1}, {-1, 0}}
+	got := Polygon(box, orb.Polygon{outer, hole})
+	if len(got) != 1 || !got[0].Closed() || got[0].Bound() != box {
+		t.Errorf("expected only the clipped exterior, got %v", got)
+	}
+}
+
 func TestRing(t *testing.T) {
 	cases := []struct {
 		name   string

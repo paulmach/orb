@@ -81,6 +81,34 @@ func push(out orb.MultiLineString, i int, p orb.Point) orb.MultiLineString {
 	return out
 }
 
+// touchesAtPoint reports a single contact with a supporting side of the box.
+// Use the original vertices so rounding during clipping cannot erase a thin overlap.
+func touchesAtPoint(box orb.Bound, r orb.Ring) bool {
+	sides := bitCodeOpen(box, r[0])
+	for _, p := range r[1:] {
+		sides &= bitCodeOpen(box, p)
+		if sides == 0 {
+			return false
+		}
+	}
+
+	// The ring is entirely on or outside the shared sides. Only vertices
+	// exactly on those sides can contribute to the clipped ring.
+	var contact orb.Point
+	found, outside := false, false
+	for _, p := range r {
+		if bitCode(box, p)&sides != 0 {
+			outside = true
+			continue
+		}
+		if found && p != contact {
+			return false
+		}
+		contact, found = p, true
+	}
+	return found && outside && box.Contains(contact)
+}
+
 // ring will clip the Ring into a smaller ring around the bounding box boundary.
 func ring(box orb.Bound, in orb.Ring) orb.Ring {
 	var out orb.Ring
@@ -92,6 +120,9 @@ func ring(box orb.Bound, in orb.Ring) orb.Ring {
 	l := in[len(in)-1]
 
 	initClosed := f == l
+	if in.Closed() && touchesAtPoint(box, in) {
+		return nil
+	}
 
 	for edge := 1; edge <= 8; edge <<= 1 {
 		out = out[:0]
