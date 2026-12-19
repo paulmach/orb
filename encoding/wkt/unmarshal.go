@@ -607,11 +607,3 @@ func upperPrefix(s string) []byte {
 
 	return prefix
 }
-
-// copied here from strings.Cut so we don't require go1.18
-func cut(s, sep string) (before, after string, found bool) {
-	if i := strings.Index(s, sep); i >= 0 {
-		return s[:i], s[i+len(sep):], true
-	}
-	return s, "", false
-}
