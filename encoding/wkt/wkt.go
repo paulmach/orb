@@ -61,6 +61,10 @@ func wkt(buf *bytes.Buffer, geom orb.Geometry) {
 			if i != 0 {
 				buf.WriteByte(',')
 			}
+			if len(ls) == 0 {
+				buf.WriteString("EMPTY")
+				continue
+			}
 			writeLineString(buf, ls)
 		}
 		buf.WriteByte(')')
@@ -90,6 +94,10 @@ func wkt(buf *bytes.Buffer, geom orb.Geometry) {
 		for i, p := range g {
 			if i != 0 {
 				buf.WriteByte(',')
+			}
+			if len(p) == 0 {
+				buf.WriteString("EMPTY")
+				continue
 			}
 			buf.WriteByte('(')
 			for j, r := range p {

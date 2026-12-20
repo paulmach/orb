@@ -410,6 +410,11 @@ func TestUnmarshalMultiLineString(t *testing.T) {
 			expected: orb.MultiLineString{},
 		},
 		{
+			name:     "lines with empty members",
+			s:        "MULTILINESTRING(EMPTY,\r\n(1 2,3 4), EMPTY)",
+			expected: orb.MultiLineString{{}, {{1, 2}, {3, 4}}, {}},
+		},
+		{
 			name:     "2 lines",
 			s:        "MULTILINESTRING((1 2,3 4),(5 6,7 8))",
 			expected: orb.MultiLineString{{{1, 2}, {3, 4}}, {{5, 6}, {7, 8}}},
@@ -606,6 +611,11 @@ func TestUnmarshalMutilPolygon(t *testing.T) {
 			name:     "empty",
 			s:        "MULTIPOLYGON EMPTY",
 			expected: orb.MultiPolygon{},
+		},
+		{
+			name:     "polygons with empty members",
+			s:        "MULTIPOLYGON(((0 0,2 0,1 2,0 0)),\r\nEMPTY,EMPTY)",
+			expected: orb.MultiPolygon{{{{0, 0}, {2, 0}, {1, 2}, {0, 0}}}, {}, {}},
 		},
 		{
 			name:     "multi-polygon",

@@ -69,6 +69,11 @@ func TestMarshalString(t *testing.T) {
 			expected: "MULTILINESTRING((1 2,3 4),(5 6,7 8))",
 		},
 		{
+			name:     "multilinestring with empty members",
+			geo:      orb.MultiLineString{{}, {{1, 2}, {3, 4}}, {}},
+			expected: "MULTILINESTRING(EMPTY,(1 2,3 4),EMPTY)",
+		},
+		{
 			name:     "multilinestring empty",
 			geo:      orb.MultiLineString{},
 			expected: "MULTILINESTRING EMPTY",
@@ -92,6 +97,11 @@ func TestMarshalString(t *testing.T) {
 			name:     "multipolygon",
 			geo:      orb.MultiPolygon{{{{1, 2}, {3, 4}}}, {{{5, 6}, {7, 8}}, {{1, 2}, {5, 4}}}},
 			expected: "MULTIPOLYGON(((1 2,3 4)),((5 6,7 8),(1 2,5 4)))",
+		},
+		{
+			name:     "multipolygon with empty members",
+			geo:      orb.MultiPolygon{{{{0, 0}, {2, 0}, {1, 2}, {0, 0}}}, {}, {}},
+			expected: "MULTIPOLYGON(((0 0,2 0,1 2,0 0)),EMPTY,EMPTY)",
 		},
 		{
 			name:     "multipolygon empty",
