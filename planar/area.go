@@ -11,9 +11,56 @@ import (
 
 // Area returns the area of the geometry in the 2d plane.
 func Area(g orb.Geometry) float64 {
-	// TODO: make faster non-centroid version.
-	_, a := CentroidArea(g)
-	return a
+	switch g := g.(type) {
+	case nil, orb.Point, orb.MultiPoint, orb.LineString, orb.MultiLineString:
+		return 0
+	case orb.Ring:
+		return ringArea(g)
+	case orb.Polygon:
+		return polygonArea(g)
+	case orb.MultiPolygon:
+		var area float64
+		for _, p := range g {
+			area += polygonArea(p)
+		}
+		return area
+	case orb.Collection:
+		// Lower-dimensional members always contribute zero.
+		var area float64
+		for _, child := range g {
+			area += Area(child)
+		}
+		return area
+	case orb.Bound:
+		return ringArea(g.ToRing())
+	}
+	panic(fmt.Sprintf("geometry type not supported: %T", g))
+}
+
+func ringArea(r orb.Ring) float64 {
+	if len(r) < 3 {
+		return 0
+	}
+
+	// Use the same origin as ringCentroidArea to limit roundoff.
+	x, y := r[0][0], r[0][1]
+	var area float64
+	for i := 1; i < len(r)-1; i++ {
+		area += (r[i][0]-x)*(r[i+1][1]-y) - (r[i+1][0]-x)*(r[i][1]-y)
+	}
+	return area / 2
+}
+
+func polygonArea(p orb.Polygon) float64 {
+	if len(p) == 0 {
+		return 0
+	}
+
+	var holes float64
+	for _, hole := range p[1:] {
+		holes += math.Abs(ringArea(hole))
+	}
+	return math.Abs(ringArea(p[0])) - holes
 }
 
 // CentroidArea returns both the centroid and the area in the 2d plane.
