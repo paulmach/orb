@@ -2,11 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [v0.15.0](https://github.com/paulmach/orb/compare/v0.14.0...v0.15.0) - 2026-12-21
 
 ### Fixed
 
--   geojson: preserve empty GeometryCollections when marshalling JSON and BSON.
+-   Fix nonfinite Haversine distances for antipodal points by [@FFspiky](https://github.com/FFspiky) in https://github.com/paulmach/orb/pull/185
+-   Handle zero-distance paths when resampling by [@FFspiky](https://github.com/FFspiky) in https://github.com/paulmach/orb/pull/186
+-   Return zero orientation for empty rings by [@Twiink](https://github.com/Twiink) in https://github.com/paulmach/orb/pull/193
+-   Preserve empty GeometryCollections in JSON and BSON by [@FFspiky](https://github.com/FFspiky) in https://github.com/paulmach/orb/pull/189
+-   Return false for empty polygon containment by [@draarivpatel-ui](https://github.com/draarivpatel-ui) in https://github.com/paulmach/orb/pull/191
+-   mvt: add polygon winding normalization in tile coordinates by [@AmanBoronbaev](https://github.com/AmanBoronbaev) in https://github.com/paulmach/orb/pull/196
+-   fix(simplify): handle polygons without rings in MultiPolygon by [@simpleqt](https://github.com/simpleqt) in https://github.com/paulmach/orb/pull/201
+-   planar: compute centroids for collections without area by [@ImmortalWhiteIsBack](https://github.com/ImmortalWhiteIsBack) in https://github.com/paulmach/orb/pull/202
+-   encoding/wkt: accept MULTIPOINT without inner parentheses and any whitespace between coordinates by [@bardrop](https://github.com/bardrop) in https://github.com/paulmach/orb/pull/188
+-   clip: skip closed rings touching a box side at a single vertex by [@Boulea7](https://github.com/Boulea7) in https://github.com/paulmach/orb/pull/203
+-   Measure geographic bounds across their full longitude span by [@Twiink](https://github.com/Twiink) in https://github.com/paulmach/orb/pull/195
+-   planar: include points on polygon hole boundaries by [@anlonely](https://github.com/anlonely) in https://github.com/paulmach/orb/pull/199
 
 ## [v0.14.0](https://github.com/paulmach/orb/compare/v0.13.0...v0.14.0) - 2026-11-01
 
