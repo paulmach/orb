@@ -40,6 +40,11 @@ func TestUnmarshalCollection_roundTrip(t *testing.T) {
 			orb.Point{7, 8},
 		}},
 
+		{"empty members in multi-geometries", orb.Collection{
+			orb.MultiLineString{{}, {{1, 2}, {3, 4}}},
+			orb.MultiPolygon{{{{0, 0}, {2, 0}, {1, 2}, {0, 0}}}, {}},
+		}},
+
 		// pure non-empty members (regression: must stay unchanged)
 		{"non-empty only", orb.Collection{
 			orb.Point{1, 2},

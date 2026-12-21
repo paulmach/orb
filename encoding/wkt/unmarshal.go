@@ -21,7 +21,6 @@ var (
 	// ErrUnsupportedGeometry is returned when geometry type is not supported by this lib.
 	ErrUnsupportedGeometry = errors.New("wkt: unsupported geometry")
 
-	doubleParen = regexp.MustCompile(`\)[\s|\t]*\)([\s|\t]*,[\s|\t]*)\([\s|\t]*\(`)
 	singleParen = regexp.MustCompile(`\)([\s|\t]*,[\s|\t]*)\(`)
 )
 
@@ -140,7 +139,11 @@ func unmarshalLineString(s string) (orb.LineString, error) {
 		return orb.LineString{}, nil
 	}
 
-	s, err := trimSpaceBrackets(s[10:])
+	return parseLineStringBody(s[10:])
+}
+
+func parseLineStringBody(s string) (orb.LineString, error) {
+	s, err := trimSpaceBrackets(s)
 	if err != nil {
 		return nil, err
 	}
@@ -181,49 +184,24 @@ func unmarshalMultiLineString(s string) (orb.MultiLineString, error) {
 		return orb.MultiLineString{}, nil
 	}
 
-	s, err := trimSpaceBrackets(s[15:])
+	parts, err := splitGeometryCollection(s[15:])
 	if err != nil {
 		return nil, err
 	}
 
-	var tmls orb.MultiLineString
-	err = splitByRegexpYield(
-		s,
-		singleParen,
-		func(i int) {
-			tmls = make(orb.MultiLineString, 0, i)
-		},
-		func(ls string) error {
-			ls, err := trimSpaceBrackets(ls)
-			if err != nil {
-				return err
-			}
-
-			count := strings.Count(ls, ",")
-			tls := make(orb.LineString, 0, count+1)
-
-			err = splitOnComma(ls, func(p string) error {
-				tp, err := parsePoint(p)
-				if err != nil {
-					return err
-				}
-
-				tls = append(tls, tp)
-				return nil
-			})
-			if err != nil {
-				return err
-			}
-
-			tmls = append(tmls, tls)
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
+	lines := make(orb.MultiLineString, 0, len(parts))
+	for _, part := range parts {
+		if strings.EqualFold(part, "EMPTY") {
+			lines = append(lines, orb.LineString{})
+			continue
+		}
+		line, err := parseLineStringBody(part)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, line)
 	}
-
-	return tmls, nil
+	return lines, nil
 }
 
 // UnmarshalPolygon returns the polygon represented by the wkt string.
@@ -243,7 +221,11 @@ func unmarshalPolygon(s string) (orb.Polygon, error) {
 		return orb.Polygon{}, nil
 	}
 
-	s, err := trimSpaceBrackets(s[7:])
+	return parsePolygonBody(s[7:])
+}
+
+func parsePolygonBody(s string) (orb.Polygon, error) {
+	s, err := trimSpaceBrackets(s)
 	if err != nil {
 		return nil, err
 	}
@@ -304,70 +286,24 @@ func unmarshalMultiPolygon(s string) (orb.MultiPolygon, error) {
 		return orb.MultiPolygon{}, nil
 	}
 
-	s, err := trimSpaceBrackets(s[12:])
+	parts, err := splitGeometryCollection(s[12:])
 	if err != nil {
 		return nil, err
 	}
 
-	var mpoly orb.MultiPolygon
-	err = splitByRegexpYield(
-		s,
-		doubleParen,
-		func(i int) {
-			mpoly = make(orb.MultiPolygon, 0, i)
-		},
-		func(poly string) error {
-			poly, err := trimSpaceBrackets(poly)
-			if err != nil {
-				return err
-			}
-
-			var tpoly orb.Polygon
-			err = splitByRegexpYield(
-				poly,
-				singleParen,
-				func(i int) {
-					tpoly = make(orb.Polygon, 0, i)
-				},
-				func(r string) error {
-					r, err := trimSpaceBrackets(r)
-					if err != nil {
-						return err
-					}
-
-					count := strings.Count(r, ",")
-					tr := make(orb.Ring, 0, count+1)
-
-					err = splitOnComma(r, func(s string) error {
-						tp, err := parsePoint(s)
-						if err != nil {
-							return err
-						}
-
-						tr = append(tr, tp)
-						return nil
-					})
-					if err != nil {
-						return err
-					}
-
-					tpoly = append(tpoly, tr)
-					return nil
-				},
-			)
-			if err != nil {
-				return err
-			}
-
-			mpoly = append(mpoly, tpoly)
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
+	polygons := make(orb.MultiPolygon, 0, len(parts))
+	for _, part := range parts {
+		if strings.EqualFold(part, "EMPTY") {
+			polygons = append(polygons, orb.Polygon{})
+			continue
+		}
+		polygon, err := parsePolygonBody(part)
+		if err != nil {
+			return nil, err
+		}
+		polygons = append(polygons, polygon)
 	}
-
-	return mpoly, nil
+	return polygons, nil
 }
 
 // UnmarshalCollection returns the geometry collection represented by the wkt string.
@@ -409,7 +345,7 @@ func unmarshalCollection(s string) (orb.Collection, error) {
 	return c, nil
 }
 
-// splitGeometryCollection splits the body of a GEOMETRYCOLLECTION into its
+// splitGeometryCollection splits the body of a collection or multi-geometry into its
 // member WKT strings. Members are separated by top-level commas, and a member
 // may be an EMPTY geometry with no parentheses, so the split tracks bracket
 // depth rather than assuming every member contains a bracket.
@@ -430,12 +366,12 @@ func splitGeometryCollection(s string) ([]string, error) {
 			depth--
 		case ',':
 			if depth == 0 {
-				r = append(r, trimSpace(s[start:i]))
+				r = append(r, strings.TrimSpace(s[start:i]))
 				start = i + 1
 			}
 		}
 	}
-	r = append(r, trimSpace(s[start:]))
+	r = append(r, strings.TrimSpace(s[start:]))
 
 	return r, nil
 }
