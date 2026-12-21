@@ -6,9 +6,24 @@ import (
 	"github.com/paulmach/orb"
 )
 
+func TestAreaMatchesCentroidArea(t *testing.T) {
+	outer := orb.Ring{{0, 0}, {0, 8}, {8, 8}, {8, 0}, {0, 0}}
+	hole := orb.Ring{{1, 1}, {3, 1}, {3, 3}, {1, 3}}
+	polygon := orb.Polygon{outer, hole}
+	multi := orb.MultiPolygon{polygon, {hole}}
+	mixed := orb.Collection{orb.LineString(outer), orb.Collection{outer, multi}}
+	for _, g := range []orb.Geometry{outer, hole, polygon, multi, mixed, outer.Bound()} {
+		_, want := CentroidArea(g)
+		if got := Area(g); got != want {
+			t.Errorf("Area(%v) = %v, want %v", g, got, want)
+		}
+	}
+}
+
 func TestCentroidArea(t *testing.T) {
 	for _, g := range orb.AllGeometries {
 		CentroidArea(g)
+		Area(g)
 	}
 }
 
