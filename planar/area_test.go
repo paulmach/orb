@@ -306,6 +306,22 @@ func TestCentroidArea_Bound(t *testing.T) {
 	}
 }
 
+func TestCentroidArea_EmptyBound(t *testing.T) {
+	empty := orb.MultiPoint{}.Bound()
+	narrow := orb.Bound{Min: orb.Point{2, 4}, Max: orb.Point{3, 8}}
+	for _, b := range []orb.Bound{empty, narrow.Pad(-1)} {
+		if got, area := CentroidArea(b); got != (orb.Point{}) || area != 0 {
+			t.Errorf("CentroidArea(%v) = %v, %v; want [0 0], 0", b, got, area)
+		}
+	}
+
+	box := orb.Bound{Min: orb.Point{10, 20}, Max: orb.Point{12, 22}}
+	got, area := CentroidArea(orb.Collection{empty, box})
+	if got != (orb.Point{11, 21}) || area != 4 {
+		t.Errorf("empty bound changed collection centroid or area: got %v, %v; want [11 21], 4", got, area)
+	}
+}
+
 func TestCentroidArea_CollectionWithoutArea(t *testing.T) {
 	tests := []struct {
 		name string

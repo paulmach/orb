@@ -43,6 +43,9 @@ func CentroidArea(g orb.Geometry) (orb.Point, float64) {
 	case orb.Collection:
 		return collectionCentroidArea(g)
 	case orb.Bound:
+		if g.IsEmpty() {
+			return orb.Point{}, 0
+		}
 		return CentroidArea(g.ToRing())
 	}
 
