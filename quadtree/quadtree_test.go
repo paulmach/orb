@@ -565,6 +565,28 @@ func TestQuadtreeKNearest_sorted2(t *testing.T) {
 	}
 }
 
+func TestQuadtreeKNearest_PruneByDistance(t *testing.T) {
+	q := New(orb.Bound{Max: orb.Point{8, 8}})
+	near, far := orb.Point{1, 1}, orb.Point{7, 7}
+	for _, p := range []orb.Point{{3, 1}, near, far} {
+		if err := q.Add(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The heap never fills, but the upper right quadrant is out of range.
+	filter := func(p orb.Pointer) bool {
+		if p.Point() == far {
+			t.Error("visited a quadrant outside the search radius")
+		}
+		return true
+	}
+	got := q.KNearestMatching(nil, near, 3, filter, 2)
+	if len(got) != 1 || got[0].Point() != near {
+		t.Errorf("got %v, want only %v", got, near)
+	}
+}
+
 func TestQuadtreeKNearest_DistanceLimit(t *testing.T) {
 	type dataPointer struct {
 		orb.Pointer
