@@ -154,6 +154,14 @@ func BenchmarkRandomInBound1000Buf(b *testing.B) {
 }
 
 func BenchmarkRandomKNearest10(b *testing.B) {
+	benchmarkRandomKNearest10(b)
+}
+
+func BenchmarkRandomKNearest10WithDistance(b *testing.B) {
+	benchmarkRandomKNearest10(b, 0.03)
+}
+
+func benchmarkRandomKNearest10(b *testing.B, maxDistance ...float64) {
 	r := rand.New(rand.NewSource(43))
 
 	qt := New(orb.Bound{Min: orb.Point{0, 0}, Max: orb.Point{1, 1}})
@@ -170,7 +178,7 @@ func BenchmarkRandomKNearest10(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		qt.KNearest(buf[:0], orb.Point{r.Float64(), r.Float64()}, 10)
+		qt.KNearest(buf[:0], orb.Point{r.Float64(), r.Float64()}, 10, maxDistance...)
 	}
 }
 

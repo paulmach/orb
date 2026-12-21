@@ -257,6 +257,8 @@ func (q *Quadtree) KNearestMatching(buf []orb.Pointer, p orb.Point, k int, f Fil
 
 	if len(maxDistance) > 0 {
 		v.maxDistSquared = maxDistance[0] * maxDistance[0]
+		// Prune distant quadrants even when fewer than k points are in range.
+		b = p.Bound().Pad(math.Abs(maxDistance[0]))
 	}
 
 	newVisit(v).Visit(q.root,
