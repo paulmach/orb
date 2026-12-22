@@ -109,7 +109,8 @@ func line(
 		}
 	}
 
-	if ring != nil && uint32(y) == ring[0][1] {
+	// ring is empty if the line has no two distinct points
+	if len(ring) > 0 && uint32(y) == ring[0][1] {
 		ring = ring[:len(ring)-1]
 	}
 
