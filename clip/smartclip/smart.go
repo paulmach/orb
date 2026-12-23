@@ -177,7 +177,8 @@ func covers(box orb.Bound, p orb.Polygon, o orb.Orientation) bool {
 	}
 
 	for _, r := range p[1:] {
-		if surrounds(box, r, -o) {
+		// the orientation of the inner ring doesn't matter here
+		if surrounds(box, r, r.Orientation()) {
 			return false
 		}
 	}

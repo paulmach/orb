@@ -335,6 +335,15 @@ func TestPolygon(t *testing.T) {
 			},
 			expected: nil,
 		},
+		{
+			name:  "outer and inner with the same orientation surround the bound",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{-1, -1}, {8, -1}, {8, 8}, {-1, 8}, {-1, -1}},
+				{{0, 0}, {7, 0}, {7, 7}, {0, 7}, {0, 0}},
+			},
+			expected: nil,
+		},
 	}
 
 	for _, tc := range cases {
