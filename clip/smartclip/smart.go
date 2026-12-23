@@ -8,6 +8,7 @@ import (
 
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/clip"
+	"github.com/paulmach/orb/planar"
 )
 
 // Geometry will do a smart more involved clipping and wrapping of the geometry.
@@ -72,6 +73,10 @@ func Ring(box orb.Bound, r orb.Ring, o orb.Orientation) orb.MultiPolygon {
 	open, closed := clipRings(box, []orb.Ring{r})
 	if len(open) == 0 {
 		// nothing was clipped
+		if surrounds(box, r, o) {
+			return orb.MultiPolygon{{boundRing(box, o)}}
+		}
+
 		if len(closed) == 0 {
 			return nil // everything outside bound
 		}
@@ -94,6 +99,11 @@ func Polygon(box orb.Bound, p orb.Polygon, o orb.Orientation) orb.MultiPolygon {
 	open, closed := clipRings(box, p)
 	if len(open) == 0 {
 		// nothing was clipped
+		if covers(box, p, o) {
+			// only the inner rings can be inside the bound
+			return orb.MultiPolygon{append(orb.Polygon{boundRing(box, o)}, closed...)}
+		}
+
 		if len(closed) == 0 {
 			return nil // everything outside bound
 		}
@@ -121,43 +131,85 @@ func MultiPolygon(box orb.Bound, mp orb.MultiPolygon, o orb.Orientation) orb.Mul
 		return nil
 	}
 
-	// outer rings
-	outerRings := make([]orb.Ring, 0, len(mp))
-	for _, p := range mp {
-		outerRings = append(outerRings, p[0])
-	}
+	var (
+		open    []orb.LineString // everything that touches the edges
+		inside  orb.MultiPolygon // polygons completely inside the bound
+		inners  []orb.Ring       // inside the bound, but their outer ring is not
+		covered bool
+	)
 
-	outers, closedOuters := clipRings(box, outerRings)
-	if len(outers) == 0 {
-		// nothing was clipped
-		if len(closedOuters) == 0 {
-			return nil // everything outside bound
+	for _, p := range mp {
+		openOuter, closedOuter := clipRings(box, p[:1])
+		openInners, closedInners := clipRings(box, p[1:])
+
+		open = append(open, openOuter...)
+		open = append(open, openInners...)
+
+		if len(closedOuter) != 0 {
+			inside = append(inside, append(orb.Polygon(closedOuter), closedInners...))
+			continue
 		}
 
-		return mp // everything inside bound
+		inners = append(inners, closedInners...)
+		covered = covered || covers(box, p, o)
 	}
 
-	// inner rings
-	var innerRings []orb.Ring
-	for _, p := range mp {
-		for _, r := range p[1:] {
-			innerRings = append(innerRings, r)
-		}
+	var result orb.MultiPolygon
+	if len(open) != 0 {
+		result = smartWrap(box, open, o)
+	} else if covered {
+		result = orb.MultiPolygon{{boundRing(box, o)}}
 	}
 
-	inners, closedInners := clipRings(box, innerRings)
-
-	// smart wrap everything that touches the edges
-	result := smartWrap(box, append(outers, inners...), o)
-	for _, o := range closedOuters {
-		result = append(result, orb.Polygon{o})
-	}
-
-	for _, i := range closedInners {
+	for _, i := range inners {
 		result = addToMultiPolygon(result, i)
 	}
 
-	return result
+	return append(result, inside...)
+}
+
+// covers returns true if the bound is within the outer ring of the polygon
+// and not within one of the inner rings. It assumes none of the
+// rings cross the bound.
+func covers(box orb.Bound, p orb.Polygon, o orb.Orientation) bool {
+	if !surrounds(box, p[0], o) {
+		return false
+	}
+
+	for _, r := range p[1:] {
+		// the orientation of the inner ring doesn't matter here
+		if surrounds(box, r, r.Orientation()) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// surrounds returns true if the bound is completely within the closed ring.
+// It assumes the ring does not cross the bound, so checking the corners is enough.
+func surrounds(box orb.Bound, r orb.Ring, o orb.Orientation) bool {
+	if !r.Closed() || r.Orientation() != o {
+		return false
+	}
+
+	for _, corner := range box.ToRing() {
+		if !planar.RingContains(r, corner) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// boundRing returns the edge of the bound as a ring with the given orientation.
+func boundRing(box orb.Bound, o orb.Orientation) orb.Ring {
+	r := box.ToRing()
+	if r.Orientation() != o {
+		r.Reverse()
+	}
+
+	return r
 }
 
 // clipRings will take a set of rings and clip them to the boundary.

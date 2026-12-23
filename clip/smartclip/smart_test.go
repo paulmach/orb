@@ -105,6 +105,12 @@ func TestRing(t *testing.T) {
 				{{{1, 4}, {2, 5}, {2, 6}, {1, 6}, {1, 4}}},
 			},
 		},
+		{
+			name:     "surrounds the bound",
+			bound:    oneSix,
+			input:    orb.Ring{{0, 0}, {7, 0}, {7, 7}, {0, 7}, {0, 0}},
+			expected: orb.MultiPolygon{{{{1, 1}, {6, 1}, {6, 6}, {1, 6}, {1, 1}}}},
+		},
 	}
 
 	for _, tc := range cases {
@@ -297,6 +303,47 @@ func TestPolygon(t *testing.T) {
 				{{{2, 6}, {3, 5}, {2, 4}, {1, 5}, {1, 2}, {3, 2}, {3, 6}, {2, 6}}},
 			},
 		},
+		{
+			name:  "outer surrounds the bound, inner is inside",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{0, 0}, {7, 0}, {7, 7}, {0, 7}, {0, 0}},
+				{{3, 3}, {3, 4}, {4, 4}, {4, 3}, {3, 3}},
+			},
+			expected: orb.MultiPolygon{{
+				{{1, 1}, {6, 1}, {6, 6}, {1, 6}, {1, 1}},
+				{{3, 3}, {3, 4}, {4, 4}, {4, 3}, {3, 3}},
+			}},
+		},
+		{
+			name:  "outer surrounds the bound, inner crosses it",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{-1, -1}, {8, -1}, {8, 8}, {-1, 8}, {-1, -1}},
+				{{0, 0}, {0, 7}, {3, 7}, {3, 0}, {0, 0}},
+			},
+			expected: orb.MultiPolygon{{
+				{{3, 6}, {3, 1}, {6, 1}, {6, 3.5}, {6, 6}, {3, 6}},
+			}},
+		},
+		{
+			name:  "outer and inner surround the bound",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{-1, -1}, {8, -1}, {8, 8}, {-1, 8}, {-1, -1}},
+				{{0, 0}, {0, 7}, {7, 7}, {7, 0}, {0, 0}},
+			},
+			expected: nil,
+		},
+		{
+			name:  "outer and inner with the same orientation surround the bound",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{-1, -1}, {8, -1}, {8, 8}, {-1, 8}, {-1, -1}},
+				{{0, 0}, {7, 0}, {7, 7}, {0, 7}, {0, 0}},
+			},
+			expected: nil,
+		},
 	}
 
 	for _, tc := range cases {
@@ -397,6 +444,35 @@ func TestClipMultiPolygon(t *testing.T) {
 				{
 					{{7, 7}, {8, 7}, {8, 8}, {7, 8}, {7, 7}},
 				},
+			},
+		},
+		{
+			name:  "one inside and one outside the bound",
+			bound: oneSix,
+			input: orb.MultiPolygon{
+				{{{2, 2}, {3, 2}, {3, 3}, {2, 3}, {2, 2}}},
+				{{{12, 2}, {13, 2}, {13, 3}, {12, 3}, {12, 2}}},
+			},
+			expected: orb.MultiPolygon{
+				{{{2, 2}, {3, 2}, {3, 3}, {2, 3}, {2, 2}}},
+			},
+		},
+		{
+			name:  "one surrounds the bound, one is within its inner ring",
+			bound: oneSix,
+			input: orb.MultiPolygon{
+				{
+					{{0, 0}, {7, 0}, {7, 7}, {0, 7}, {0, 0}},
+					{{2, 2}, {2, 5}, {5, 5}, {5, 2}, {2, 2}},
+				},
+				{{{3, 3}, {4, 3}, {4, 4}, {3, 4}, {3, 3}}},
+			},
+			expected: orb.MultiPolygon{
+				{
+					{{1, 1}, {6, 1}, {6, 6}, {1, 6}, {1, 1}},
+					{{2, 2}, {2, 5}, {5, 5}, {5, 2}, {2, 2}},
+				},
+				{{{3, 3}, {4, 3}, {4, 4}, {3, 4}, {3, 3}}},
 			},
 		},
 	}
