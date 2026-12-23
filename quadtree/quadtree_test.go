@@ -77,6 +77,13 @@ func (p *PExtra) String() string {
 	return fmt.Sprintf("%v: %v", p.id, p.p)
 }
 
+func TestQuadtreeRemove_empty(t *testing.T) {
+	qt := New(orb.Bound{Min: orb.Point{0, 0}, Max: orb.Point{1, 1}})
+	if qt.Remove(orb.Point{0.5, 0.5}, nil) {
+		t.Errorf("should not remove from an empty tree")
+	}
+}
+
 func TestQuadtreeRemoveAndAdd_inOrder(t *testing.T) {
 	seed := time.Now().UnixNano()
 	t.Logf("seed: %v", seed)
