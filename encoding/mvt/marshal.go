@@ -84,16 +84,28 @@ func Marshal(layers Layers) ([]byte, error) {
 }
 
 func addFeature(layer *vectortile.Tile_Layer, kve *keyValueEncoder, f *geojson.Feature) error {
-	if f.Geometry == nil {
+	return addGeometry(layer, kve, f.Geometry, f.Properties, f.ID)
+}
+
+// addGeometry adds the geometry as a feature. Collections are flattened,
+// each geometry within them, at any depth, is added as its own feature.
+func addGeometry(layer *vectortile.Tile_Layer, kve *keyValueEncoder, g orb.Geometry, p geojson.Properties, id any) error {
+	if g == nil {
 		return nil
 	}
 
-	if f.Geometry.GeoJSONType() == "GeometryCollection" {
-		for _, g := range f.Geometry.(orb.Collection) {
-			return addSingleGeometryFeature(layer, kve, g, f.Properties, f.ID)
+	c, ok := g.(orb.Collection)
+	if !ok {
+		return addSingleGeometryFeature(layer, kve, g, p, id)
+	}
+
+	for _, child := range c {
+		if err := addGeometry(layer, kve, child, p, id); err != nil {
+			return err
 		}
 	}
-	return addSingleGeometryFeature(layer, kve, f.Geometry, f.Properties, f.ID)
+
+	return nil
 }
 
 func addSingleGeometryFeature(layer *vectortile.Tile_Layer, kve *keyValueEncoder, g orb.Geometry, p geojson.Properties, id any) error {
