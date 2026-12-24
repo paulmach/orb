@@ -94,7 +94,7 @@ func TestMarshalUnmarshalForGeometryCollection(t *testing.T) {
 		{-81.60375505685806, 41.5095494475553},
 	}}
 	geometryCollection := orb.Collection{outerPolygon, polygonInHole}
-	expected := []orb.Geometry{outerPolygon.Clone(), outerPolygon.Clone()}
+	expected := []orb.Geometry{outerPolygon.Clone(), polygonInHole.Clone()}
 
 	f := geojson.NewFeature(geometryCollection)
 	f.Properties = geojson.Properties{
@@ -126,15 +126,77 @@ func TestMarshalUnmarshalForGeometryCollection(t *testing.T) {
 
 	// compare the results
 	results := decoded[0].Features
-	compareProperties(t, results[0].Properties, f.Properties)
+	if len(results) != len(expected) {
+		t.Fatalf("should encode each geometry as a feature: %v != %v", len(results), len(expected))
+	}
 
 	// compare geometry
 	xe, ye := tileEpsilon(tile)
-	if len(results) == len(expected) {
-		t.Errorf("result geometry count must be split polygon: %v (but result is %v)", len(results), len(expected))
-	}
 	for i, result := range results {
+		compareProperties(t, result.Properties, f.Properties)
 		compareOrbGeometry(t, result.Geometry, expected[i], xe, ye)
+	}
+}
+
+func TestMarshal_geometryCollection(t *testing.T) {
+	cases := []struct {
+		name     string
+		input    orb.Collection
+		expected []orb.Geometry
+	}{
+		{
+			name:     "different types",
+			input:    orb.Collection{orb.Point{1, 2}, orb.LineString{{3, 4}, {5, 6}}},
+			expected: []orb.Geometry{orb.Point{1, 2}, orb.LineString{{3, 4}, {5, 6}}},
+		},
+		{
+			name:     "nested",
+			input:    orb.Collection{orb.Collection{orb.Point{1, 2}, orb.Point{3, 4}}, orb.Point{5, 6}},
+			expected: []orb.Geometry{orb.Point{1, 2}, orb.Point{3, 4}, orb.Point{5, 6}},
+		},
+		{
+			name:     "nil geometry",
+			input:    orb.Collection{nil, orb.Point{1, 2}},
+			expected: []orb.Geometry{orb.Point{1, 2}},
+		},
+		{
+			name:     "empty",
+			input:    orb.Collection{},
+			expected: []orb.Geometry{},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := geojson.NewFeature(tc.input)
+			f.ID = 7
+			f.Properties = geojson.Properties{"name": "a"}
+
+			data, err := Marshal(Layers{NewLayer("roads", geojson.NewFeatureCollection().Append(f))})
+			if err != nil {
+				t.Fatalf("marshal error: %v", err)
+			}
+
+			layers, err := Unmarshal(data)
+			if err != nil {
+				t.Fatalf("unmarshal error: %v", err)
+			}
+
+			features := layers[0].Features
+			if len(features) != len(tc.expected) {
+				t.Fatalf("incorrect number of features: %v != %v", len(features), len(tc.expected))
+			}
+
+			for i, f := range features {
+				if !orb.Equal(f.Geometry, tc.expected[i]) {
+					t.Errorf("incorrect geometry %d: %v != %v", i, f.Geometry, tc.expected[i])
+				}
+
+				if f.ID != 7.0 || f.Properties["name"] != "a" {
+					t.Errorf("incorrect id or properties %d: %v %v", i, f.ID, f.Properties)
+				}
+			}
+		})
 	}
 }
 
