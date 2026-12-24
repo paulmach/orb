@@ -96,6 +96,9 @@ func Collection(c orb.Collection, proj orb.Projection) orb.Collection {
 
 // Bound is a helper to project a rectangle.
 func Bound(bound orb.Bound, proj orb.Projection) orb.Bound {
+	if bound.IsEmpty() {
+		return bound
+	}
 	min := proj(bound.Min)
 	return orb.Bound{Min: min, Max: min}.Extend(proj(bound.Max))
 }
