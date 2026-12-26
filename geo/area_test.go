@@ -14,6 +14,23 @@ func TestArea(t *testing.T) {
 	}
 }
 
+func TestAreaBoundLongitudeSpan(t *testing.T) {
+	crossing := orb.Bound{Min: orb.Point{179, -5}, Max: orb.Point{-179, 5}}
+	ordinary := orb.Bound{Min: orb.Point{-1, -5}, Max: orb.Point{1, 5}}
+	if got, want := Area(crossing), Area(ordinary); math.Abs(got-want) > 1 {
+		t.Errorf("area across the date line = %v, want %v", got, want)
+	}
+
+	wide := orb.Bound{Min: orb.Point{-179, -5}, Max: orb.Point{179, 5}}
+	band := orb.Bound{Min: orb.Point{-180, -5}, Max: orb.Point{180, 5}}
+	if got, want := Area(wide)+Area(crossing), Area(band); math.Abs(got-want) > 1 {
+		t.Errorf("combined area = %v, want %v", got, want)
+	}
+	if got := Area(orb.MultiPoint{}.Bound()); got != 0 {
+		t.Errorf("empty bound area = %v, want 0", got)
+	}
+}
+
 func TestSignedArea(t *testing.T) {
 	area := 12392.029
 	cases := []struct {
