@@ -891,3 +891,84 @@ func TestSplitOnComma(t *testing.T) {
 		})
 	}
 }
+
+func TestUnmarshal_whitespace(t *testing.T) {
+	cases := []struct {
+		name     string
+		s        string
+		expected orb.Geometry
+	}{
+		{
+			name:     "point with line breaks",
+			s:        "\r\nPOINT(\r\n1\r\n2\r\n)\r\n",
+			expected: orb.Point{1, 2},
+		},
+		{
+			name:     "multi point",
+			s:        "MULTIPOINT((1 2),\r\n(3 4))",
+			expected: orb.MultiPoint{{1, 2}, {3, 4}},
+		},
+		{
+			name:     "line string",
+			s:        "LINESTRING(1 2,\r\n3 4)",
+			expected: orb.LineString{{1, 2}, {3, 4}},
+		},
+		{
+			name:     "polygon",
+			s:        "POLYGON((0 0,\r\n1 0,\r\n1 1,\r\n0 0))",
+			expected: orb.Polygon{{{0, 0}, {1, 0}, {1, 1}, {0, 0}}},
+		},
+		{
+			name:     "collection",
+			s:        "GEOMETRYCOLLECTION(POINT(1 2),\r\nLINESTRING\r\nEMPTY)",
+			expected: orb.Collection{orb.Point{1, 2}, orb.LineString{}},
+		},
+		{
+			name:     "empty multi point",
+			s:        "MULTIPOINT  EMPTY",
+			expected: orb.MultiPoint{},
+		},
+		{
+			name:     "empty line string",
+			s:        "LINESTRING\tEMPTY",
+			expected: orb.LineString{},
+		},
+		{
+			name:     "empty multi line string",
+			s:        "MULTILINESTRING\nEMPTY",
+			expected: orb.MultiLineString{},
+		},
+		{
+			name:     "empty polygon",
+			s:        "polygon\r\nempty",
+			expected: orb.Polygon{},
+		},
+		{
+			name:     "empty multi polygon",
+			s:        "MULTIPOLYGON  EMPTY",
+			expected: orb.MultiPolygon{},
+		},
+		{
+			name:     "empty collection",
+			s:        "GEOMETRYCOLLECTION  EMPTY",
+			expected: orb.Collection{},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			geom, err := Unmarshal(tc.s)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if geom.GeoJSONType() != tc.expected.GeoJSONType() || !orb.Equal(geom, tc.expected) {
+				t.Errorf("incorrect geometry: %v != %v", geom, tc.expected)
+			}
+		})
+	}
+
+	if _, err := Unmarshal("LINESTRINGEMPTY"); err != ErrNotWKT {
+		t.Errorf("incorrect error: %v != %v", err, ErrNotWKT)
+	}
+}
