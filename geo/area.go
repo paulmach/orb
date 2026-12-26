@@ -26,6 +26,13 @@ func Area(g orb.Geometry) float64 {
 	case orb.Collection:
 		return collectionArea(g)
 	case orb.Bound:
+		// Longitude can wrap across the date line, but latitude cannot.
+		if g.Min[1] > g.Max[1] {
+			return 0
+		}
+		if g.Min[0] > g.Max[0] {
+			g.Max[0] += 360
+		}
 		return Area(g.ToRing())
 	}
 
