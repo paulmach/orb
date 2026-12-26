@@ -235,9 +235,8 @@ func (e *endpoint) Before(mls []orb.LineString) orb.Point {
 	ls := mls[e.Index]
 
 	if e.Start {
-		return ls[0]
+		return ls[1]
 	}
-
 	return ls[len(ls)-2]
 }
 
@@ -249,13 +248,18 @@ func smartWrap(box orb.Bound, input []orb.LineString, o orb.Orientation) orb.Mul
 	points := make([]*endpoint, 0, 2*len(input)+2)
 
 	for i, r := range input {
+		// a ring that passes exactly through a corner leaves an empty section
+		if len(r) == 2 && r[0] == r[1] {
+			continue
+		}
+
 		// start
 		points = append(points, &endpoint{
 			Point:    r[0],
 			Start:    true,
 			Side:     pointSide(box, r[0]),
 			Index:    i,
-			OtherEnd: 2*i + 1,
+			OtherEnd: len(points) + 1,
 		})
 
 		// end
@@ -264,7 +268,7 @@ func smartWrap(box orb.Bound, input []orb.LineString, o orb.Orientation) orb.Mul
 			Start:    false,
 			Side:     pointSide(box, r[len(r)-1]),
 			Index:    i,
-			OtherEnd: 2 * i,
+			OtherEnd: len(points) - 1,
 		})
 	}
 
@@ -277,12 +281,14 @@ func smartWrap(box orb.Bound, input []orb.LineString, o orb.Orientation) orb.Mul
 		sort.Sort(sort.Reverse(&sortableEndpoints{
 			mls: input,
 			eps: points,
+			cw:  true,
 		}))
 	}
 
 	var (
 		result  orb.MultiPolygon
 		current orb.Ring
+		first   int
 	)
 
 	// this operation is O(n^2). Technically we could use a linked list
@@ -298,6 +304,7 @@ func smartWrap(box orb.Bound, input []orb.LineString, o orb.Orientation) orb.Mul
 			if len(current) == 0 {
 				current = orb.Ring(input[ep.Index])
 				ep.Used = true
+				first = i % len(points)
 			}
 			continue
 		}
@@ -315,7 +322,7 @@ func smartWrap(box orb.Bound, input []orb.LineString, o orb.Orientation) orb.Mul
 			r = aroundBound(box, orb.Ring{ep.Point, current[len(current)-1]}, o)
 		}
 
-		if ep.Point.Equal(current[0]) {
+		if ep.OtherEnd == first {
 			// loop complete!!
 			current = append(current, r[2:]...)
 			result = append(result, orb.Polygon{current})
@@ -326,7 +333,11 @@ func smartWrap(box orb.Bound, input []orb.LineString, o orb.Orientation) orb.Mul
 			if len(r) > 2 {
 				current = append(current, r[2:len(r)-1]...)
 			}
-			current = append(current, input[ep.Index]...)
+			if ep.Point == current[len(current)-1] {
+				current = append(current, input[ep.Index][1:]...)
+			} else {
+				current = append(current, input[ep.Index]...)
+			}
 
 			points[ep.OtherEnd].Used = true
 			i = ep.OtherEnd
@@ -360,6 +371,7 @@ func pointSide(b orb.Bound, p orb.Point) uint8 {
 type sortableEndpoints struct {
 	mls []orb.LineString
 	eps []*endpoint
+	cw  bool
 }
 
 func (e *sortableEndpoints) Len() int {
@@ -368,8 +380,8 @@ func (e *sortableEndpoints) Len() int {
 
 // Less sorts the points around the bound.
 // First comparing what side it's on and then the actual point to determine the order.
-// If two points are the same, we sort by the edge attached to the point so lines that are
-// "above" are shorted first.
+// If two points are the same, we sort by the edge attached to the point so lines
+// further behind along the boundary sweep come first.
 func (e *sortableEndpoints) Less(i, j int) bool {
 	if e.eps[i].Side != e.eps[j].Side {
 		return e.eps[i].Side < e.eps[j].Side
@@ -380,28 +392,38 @@ func (e *sortableEndpoints) Less(i, j int) bool {
 		if e.eps[i].Point[1] != e.eps[j].Point[1] {
 			return e.eps[i].Point[1] >= e.eps[j].Point[1]
 		}
-
-		return e.eps[i].Before(e.mls)[1] >= e.eps[j].Before(e.mls)[1]
 	case 2:
 		if e.eps[i].Point[0] != e.eps[j].Point[0] {
 			return e.eps[i].Point[0] < e.eps[j].Point[0]
 		}
-
-		return e.eps[i].Before(e.mls)[0] < e.eps[j].Before(e.mls)[0]
 	case 3:
 		if e.eps[i].Point[1] != e.eps[j].Point[1] {
 			return e.eps[i].Point[1] < e.eps[j].Point[1]
 		}
-		return e.eps[i].Before(e.mls)[1] < e.eps[j].Before(e.mls)[1]
 	case 4:
 		if e.eps[i].Point[0] != e.eps[j].Point[0] {
 			return e.eps[i].Point[0] >= e.eps[j].Point[0]
 		}
-
-		return e.eps[i].Before(e.mls)[0] >= e.eps[j].Before(e.mls)[0]
+	default:
+		panic("unreachable")
 	}
 
-	panic("unreachable")
+	p := e.eps[i].Point
+	b1 := e.eps[i].Before(e.mls)
+	b2 := e.eps[j].Before(e.mls)
+	v1x, v1y := b1[0]-p[0], b1[1]-p[1]
+	v2x, v2y := b2[0]-p[0], b2[1]-p[1]
+	// The conversions prevent fused multiply-add, with which two edges in the
+	// same direction could each sort before the other.
+	cross := float64(v2x*v1y) - float64(v2y*v1x)
+	if cross != 0 {
+		return cross > 0
+	}
+
+	if e.cw {
+		return e.eps[i].Start && !e.eps[j].Start
+	}
+	return !e.eps[i].Start && e.eps[j].Start
 }
 
 func (e *sortableEndpoints) Swap(i, j int) {

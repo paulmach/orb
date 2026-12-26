@@ -222,15 +222,27 @@ func bitCodeOpen(b orb.Bound, p orb.Point) int {
 func intersect(box orb.Bound, edge int, a, b orb.Point) orb.Point {
 	if edge&8 != 0 {
 		// top
+		if b[1] == box.Max[1] {
+			return b
+		}
 		return orb.Point{a[0] + (b[0]-a[0])*(box.Max[1]-a[1])/(b[1]-a[1]), box.Max[1]}
 	} else if edge&4 != 0 {
 		// bottom
+		if b[1] == box.Min[1] {
+			return b
+		}
 		return orb.Point{a[0] + (b[0]-a[0])*(box.Min[1]-a[1])/(b[1]-a[1]), box.Min[1]}
 	} else if edge&2 != 0 {
 		// right
+		if b[0] == box.Max[0] {
+			return b
+		}
 		return orb.Point{box.Max[0], a[1] + (b[1]-a[1])*(box.Max[0]-a[0])/(b[0]-a[0])}
 	} else if edge&1 != 0 {
 		// left
+		if b[0] == box.Min[0] {
+			return b
+		}
 		return orb.Point{box.Min[0], a[1] + (b[1]-a[1])*(box.Min[0]-a[0])/(b[0]-a[0])}
 	}
 

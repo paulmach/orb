@@ -1,10 +1,12 @@
 package smartclip
 
 import (
+	"math"
 	"reflect"
 	"testing"
 
 	"github.com/paulmach/orb"
+	"github.com/paulmach/orb/planar"
 )
 
 func TestSmartClip(t *testing.T) {
@@ -468,5 +470,180 @@ func TestSmartWrap(t *testing.T) {
 				t.Logf("%v", tc.expected)
 			}
 		})
+	}
+}
+
+func TestBoundaryVertexContacts(t *testing.T) {
+	five := orb.Bound{Min: orb.Point{-5, -5}, Max: orb.Point{5, 5}}
+	oneSix := orb.Bound{Min: orb.Point{1, 1}, Max: orb.Point{6, 6}}
+
+	cases := []struct {
+		name     string
+		bound    orb.Bound
+		input    orb.Polygon
+		expected orb.MultiPolygon
+		area     float64
+	}{
+		{
+			name:  "top boundary vertex with floating point intersection",
+			bound: five,
+			input: orb.Polygon{
+				{{8.5, 0.81}, {0.26, 5}, {-8.36, -0.11}, {-8.43, -0.39}, {5.43, -6.89}, {8.65, -1.77}, {8.5, 0.81}},
+				{{1.3, 0}, {-1.21, 0.32}, {0.58, 1.2}, {0.87, 0.68}, {1.3, 0}},
+			},
+			area: 75.10485498134076,
+		},
+		{
+			name:  "three vertices on different boundary sides",
+			bound: five,
+			input: orb.Polygon{
+				{{5, 1.93}, {-5, -3.02}, {-3.98, -5}, {5, 1.93}},
+			},
+			expected: orb.MultiPolygon{
+				{{{5, 1.93}, {-5, -3.02}, {-3.98, -5}, {5, 1.93}}},
+			},
+			area: 12.4245,
+		},
+		{
+			name:  "reflex vertex touching bottom boundary",
+			bound: five,
+			input: orb.Polygon{
+				{{2.37, 2.49}, {-4.19, -5}, {0.27, -2.54}, {0.78, -5}, {2.37, 2.49}},
+			},
+			expected: orb.MultiPolygon{
+				{{{0.78, -5}, {2.37, 2.49}, {-4.19, -5}, {0.27, -2.54}, {0.78, -5}}},
+			},
+			area: 12.49955,
+		},
+		{
+			name:  "vertex on box corner",
+			bound: five,
+			input: orb.Polygon{
+				{{-3.84, 8.22}, {-5, -5}, {7.83, -2.47}, {-3.23, -4.28}, {-3.84, 8.22}},
+			},
+			area: 12.819654705526613,
+		},
+		{
+			name:  "hole touching boundary from inside",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{0, 0}, {5, 0}, {5, 7}, {0, 7}, {0, 0}},
+				{{1, 3}, {2, 4}, {3, 3}, {2, 2}, {1, 3}},
+			},
+			expected: orb.MultiPolygon{
+				{{{1, 3}, {2, 4}, {3, 3}, {2, 2}, {1, 3}, {1, 1}, {5, 1}, {5, 6}, {1, 6}, {1, 3}}},
+			},
+			area: 18.0,
+		},
+		{
+			name:  "edge through a corner",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{1, 6}, {0, 2}, {2, 0}, {1, 6}},
+			},
+			expected: orb.MultiPolygon{
+				{{{1.8333333333333333, 1}, {1, 6}, {1, 3.5}, {1, 1}, {1.8333333333333333, 1}}},
+			},
+			area: 25.0 / 12,
+		},
+		{
+			name:  "edge to the boundary and back",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{4.84, 5.33}, {6, 0}, {4.84, 5.33}, {1, 6}, {5.01, 1.67}, {4.84, 5.33}},
+			},
+			area: 6.97025,
+		},
+		{
+			name:  "hole and outer ring share a boundary vertex",
+			bound: oneSix,
+			input: orb.Polygon{
+				{{4, 2}, {6, 6}, {1, 4}, {4, 2}},
+				{{3, 3}, {1, 4}, {4, 4}, {3, 3}},
+			},
+			area: 6.5,
+		},
+	}
+
+	for _, tc := range cases {
+		for i, s := range flips {
+			t.Run(tc.name+" - "+s, func(t *testing.T) {
+				o := orb.CCW
+				if i == 1 || i == 2 {
+					o = orb.CW
+				}
+				bound := flipBound(i, tc.bound)
+				input := tc.input.Clone()
+				flipPolygon(i, input)
+
+				result := Polygon(bound, input.Clone(), o)
+				gotArea := planar.Area(result)
+				if math.Abs(gotArea-tc.area) > 1e-6 {
+					t.Errorf("unexpected area: got %v, want %v (result=%v)", gotArea, tc.area, result)
+				}
+
+				if tc.expected != nil {
+					expected := tc.expected.Clone()
+					flipMultiPolygon(i, expected)
+					if !deepEqualMultiPolygon(result, expected) {
+						t.Errorf("incorrect polygon\ngot:  %v\nwant: %v", result, expected)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestMultiPolygonThroughCorner(t *testing.T) {
+	bound := orb.Bound{Min: orb.Point{1, 1}, Max: orb.Point{6, 6}}
+
+	cases := []struct {
+		name  string
+		input orb.MultiPolygon
+		area  float64
+	}{
+		{
+			name: "one polygon inside and one outside",
+			input: orb.MultiPolygon{
+				{{{3, 3}, {4, 3}, {4, 4}, {3, 3}}},
+				{{{0, 0}, {2, 0}, {0, 2}, {0, 0}}},
+			},
+			area: 0.5,
+		},
+		{
+			name: "polygon around the bound with a hole across a side",
+			input: orb.MultiPolygon{
+				{
+					{{2, 0}, {20, 0}, {20, 20}, {0, 20}, {0, 2}, {2, 0}},
+					{{3, 3}, {3, 4}, {7, 4}, {7, 3}, {3, 3}},
+				},
+			},
+			area: 22,
+		},
+	}
+
+	for _, tc := range cases {
+		for i, s := range flips {
+			t.Run(tc.name+" - "+s, func(t *testing.T) {
+				o := orb.CCW
+				if i == 1 || i == 2 {
+					o = orb.CW
+				}
+				input := tc.input.Clone()
+				flipMultiPolygon(i, input)
+
+				result := MultiPolygon(flipBound(i, bound), input, o)
+				if area := planar.Area(result); math.Abs(area-tc.area) > 1e-6 {
+					t.Errorf("unexpected area: got %v, want %v (result=%v)", area, tc.area, result)
+				}
+				for _, p := range result {
+					for _, r := range p {
+						if len(r) < 4 {
+							t.Errorf("ring with too few points: %v", r)
+						}
+					}
+				}
+			})
+		}
 	}
 }
