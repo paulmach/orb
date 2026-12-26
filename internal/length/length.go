@@ -46,6 +46,9 @@ func Length(g orb.Geometry, df orb.DistanceFunc) float64 {
 
 		return sum
 	case orb.Bound:
+		if g.IsEmpty() {
+			return 0
+		}
 		return Length(g.ToRing(), df)
 	}
 

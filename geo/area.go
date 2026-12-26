@@ -26,6 +26,9 @@ func Area(g orb.Geometry) float64 {
 	case orb.Collection:
 		return collectionArea(g)
 	case orb.Bound:
+		if g.IsEmpty() {
+			return 0
+		}
 		return Area(g.ToRing())
 	}
 
