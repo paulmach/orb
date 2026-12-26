@@ -107,3 +107,25 @@ func TestBoundWidthLongitudeSpan(t *testing.T) {
 		})
 	}
 }
+
+func TestEmptyBoundMeasurements(t *testing.T) {
+	empty := orb.MultiPoint{}.Bound()
+	box := orb.Bound{Min: orb.Point{10, 20}, Max: orb.Point{12, 22}}
+	for _, tc := range []struct {
+		name    string
+		measure func(orb.Geometry) float64
+	}{
+		{"Area", Area},
+		{"Length", Length},
+		{"LengthHaversine", LengthHaversine},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.measure(empty); got != 0 {
+				t.Errorf("empty bound: got %v, want 0", got)
+			}
+			if got, want := tc.measure(orb.Collection{empty, box}), tc.measure(box.ToRing()); got != want {
+				t.Errorf("collection: got %v, want %v", got, want)
+			}
+		})
+	}
+}
