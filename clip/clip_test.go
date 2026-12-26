@@ -11,6 +11,7 @@ func TestInternalLine(t *testing.T) {
 	cases := []struct {
 		name   string
 		bound  orb.Bound
+		open   bool
 		input  orb.LineString
 		output orb.MultiLineString
 	}{
@@ -74,11 +75,23 @@ func TestInternalLine(t *testing.T) {
 				},
 			},
 		},
+		{
+			name:  "open bound preserves endpoint on edge",
+			bound: orb.Bound{Min: orb.Point{-5, -5}, Max: orb.Point{5, 5}},
+			open:  true,
+			input: orb.LineString{
+				{8.5, 0.81}, {0.26, 5}, {-8.36, -0.11},
+			},
+			output: orb.MultiLineString{
+				{{5, 2.5897330097087377}, {0.26, 5}},
+				{{0.26, 5}, {-5, 1.8818329466357304}},
+			},
+		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			result := line(tc.bound, tc.input, false)
+			result := line(tc.bound, tc.input, tc.open)
 			if !reflect.DeepEqual(result, tc.output) {
 				t.Errorf("incorrect clip")
 				t.Logf("%v", result)
