@@ -10,6 +10,9 @@ import (
 	"github.com/paulmach/orb"
 )
 
+// whitespace that can be between the parts of the WKT, see isSpace.
+const whitespace = " \t\n\r"
+
 var (
 	// ErrNotWKT is returned when unmarshalling WKT and the data is not valid.
 	ErrNotWKT = errors.New("wkt: invalid data")
@@ -54,7 +57,7 @@ func unmarshalPoint(s string) (orb.Point, error) {
 // parsePoint parse point by (x y)
 func parsePoint(s string) (p orb.Point, err error) {
 	// the coordinates can be separated by any amount of whitespace
-	i := strings.IndexAny(s, " \t\n")
+	i := strings.IndexAny(s, whitespace)
 	if i == -1 {
 		return orb.Point{}, ErrNotWKT
 	}
@@ -86,7 +89,7 @@ func UnmarshalMultiPoint(s string) (orb.MultiPoint, error) {
 }
 
 func unmarshalMultiPoint(s string) (orb.MultiPoint, error) {
-	if strings.EqualFold(s, "MULTIPOINT EMPTY") {
+	if isEmpty(s[10:]) {
 		return orb.MultiPoint{}, nil
 	}
 
@@ -136,7 +139,7 @@ func UnmarshalLineString(s string) (orb.LineString, error) {
 }
 
 func unmarshalLineString(s string) (orb.LineString, error) {
-	if strings.EqualFold(s, "LINESTRING EMPTY") {
+	if isEmpty(s[10:]) {
 		return orb.LineString{}, nil
 	}
 
@@ -177,7 +180,7 @@ func UnmarshalMultiLineString(s string) (orb.MultiLineString, error) {
 }
 
 func unmarshalMultiLineString(s string) (orb.MultiLineString, error) {
-	if strings.EqualFold(s, "MULTILINESTRING EMPTY") {
+	if isEmpty(s[15:]) {
 		return orb.MultiLineString{}, nil
 	}
 
@@ -239,7 +242,7 @@ func UnmarshalPolygon(s string) (orb.Polygon, error) {
 }
 
 func unmarshalPolygon(s string) (orb.Polygon, error) {
-	if strings.EqualFold(s, "POLYGON EMPTY") {
+	if isEmpty(s[7:]) {
 		return orb.Polygon{}, nil
 	}
 
@@ -300,7 +303,7 @@ func UnmarshalMultiPolygon(s string) (orb.MultiPolygon, error) {
 }
 
 func unmarshalMultiPolygon(s string) (orb.MultiPolygon, error) {
-	if strings.EqualFold(s, "MULTIPOLYGON EMPTY") {
+	if isEmpty(s[12:]) {
 		return orb.MultiPolygon{}, nil
 	}
 
@@ -383,7 +386,7 @@ func UnmarshalCollection(s string) (orb.Collection, error) {
 }
 
 func unmarshalCollection(s string) (orb.Collection, error) {
-	if strings.EqualFold(s, "GEOMETRYCOLLECTION EMPTY") {
+	if isEmpty(s[18:]) {
 		return orb.Collection{}, nil
 	}
 
@@ -495,7 +498,7 @@ func splitByRegexpYield(s string, re *regexp.Regexp, set func(int), yield func(s
 	return yield(s[start:])
 }
 
-// splitOnComma is optimized to split on the regex [\s|\t|\n]*,[\s|\t|\n]*
+// splitOnComma is optimized to split on the regex [\s|\t|\n|\r]*,[\s|\t|\n|\r]*
 // i.e. comma with possible spaces on each side. e.g. '  ,  '
 // We use a yield function because it was faster/used less memory than
 // allocating an array of the results.
@@ -523,7 +526,7 @@ func splitOnComma(s string, yield func(s string) error) error {
 			continue
 		}
 
-		if v := s[i]; v == ' ' || v == '\t' || v == '\n' {
+		if isSpace(s[i]) {
 			if !sawSpace {
 				sawSpace = true
 				start = i
@@ -575,13 +578,13 @@ func trimSpace(s string) string {
 	var start, end int
 
 	for start = 0; start < len(s); start++ {
-		if v := s[start]; v != ' ' && v != '\t' && v != '\n' {
+		if !isSpace(s[start]) {
 			break
 		}
 	}
 
 	for end = len(s) - 1; end >= 0; end-- {
-		if v := s[end]; v != ' ' && v != '\t' && v != '\n' {
+		if !isSpace(s[end]) {
 			break
 		}
 	}
@@ -591,6 +594,16 @@ func trimSpace(s string) string {
 	}
 
 	return s[start : end+1]
+}
+
+func isSpace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+// isEmpty reports whether the part after the geometry type is EMPTY,
+// separated from the type by any amount of whitespace.
+func isEmpty(s string) bool {
+	return len(s) > 0 && isSpace(s[0]) && strings.EqualFold(trimSpace(s), "EMPTY")
 }
 
 // gets the ToUpper case of the first 20 chars.
