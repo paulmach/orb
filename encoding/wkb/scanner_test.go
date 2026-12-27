@@ -50,6 +50,25 @@ func TestScanNil(t *testing.T) {
 		}
 	})
 
+	t.Run("scan nil after a geometry", func(t *testing.T) {
+		s := Scanner(nil)
+		if err := s.Scan(testPointData); err != nil {
+			t.Fatalf("scan error: %v", err)
+		}
+
+		if err := s.Scan(nil); err != nil {
+			t.Errorf("should noop for nil data: %v", err)
+		}
+
+		if s.Valid {
+			t.Errorf("valid should be false for nil values")
+		}
+
+		if s.Geometry != nil {
+			t.Errorf("geometry should be nil for nil values: %v", s.Geometry)
+		}
+	})
+
 	t.Run("unknown geometry type", func(t *testing.T) {
 		s := Scanner(nil)
 
