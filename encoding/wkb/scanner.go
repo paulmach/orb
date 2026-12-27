@@ -67,6 +67,9 @@ func Scanner(g any) *GeometryScanner {
 // This could be into the orb geometry type pointer or, if nil,
 // the scanner.Geometry attribute.
 func (s *GeometryScanner) Scan(d any) error {
+	s.Geometry = nil
+	s.Valid = false
+
 	if d == nil {
 		return nil
 	}
@@ -75,9 +78,6 @@ func (s *GeometryScanner) Scan(d any) error {
 	if !ok {
 		return ErrUnsupportedDataType
 	}
-
-	s.Geometry = nil
-	s.Valid = false
 
 	g, _, valid, err := wkbcommon.Scan(s.g, d)
 	if err == wkbcommon.ErrNotWKBHeader {
