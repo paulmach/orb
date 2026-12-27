@@ -66,6 +66,18 @@ func TestDistanceFromWithIndex(t *testing.T) {
 	}
 }
 
+func TestDistanceFromEmptyBound(t *testing.T) {
+	empty := orb.MultiPoint{}.Bound()
+	p := orb.Point{0, 1}
+	if d, i := DistanceFromWithIndex(empty, p); !math.IsInf(d, 1) || i != -1 {
+		t.Errorf("empty bound: got (%v, %d), want (+Inf, -1)", d, i)
+	}
+	collection := orb.Collection{empty, orb.Point{0, 3}}
+	if d, i := DistanceFromWithIndex(collection, p); d != 2 || i != 1 {
+		t.Errorf("collection: got (%v, %d), want (2, 1)", d, i)
+	}
+}
+
 func TestDistanceFrom_MultiPoint(t *testing.T) {
 	mp := orb.MultiPoint{{0.0}, {1, 1}, {2, 2}}
 
