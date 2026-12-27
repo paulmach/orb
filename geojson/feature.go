@@ -76,7 +76,7 @@ func (f FeatureOf[P]) MarshalBSON() ([]byte, error) {
 }
 
 func (f FeatureOf[P]) jsonProperties() (json.RawMessage, error) {
-	jProperties, err := json.Marshal(f.Properties)
+	jProperties, err := marshalJSON(f.Properties)
 	if err != nil {
 		return nil, err
 	}

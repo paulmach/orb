@@ -33,6 +33,31 @@ func TestFeatureMarshalJSON(t *testing.T) {
 	}
 }
 
+type propertyMarshaler struct{}
+
+func (propertyMarshaler) Marshal(v any) ([]byte, error) {
+	if _, ok := v.(Properties); ok {
+		return []byte(`{"custom":true}`), nil
+	}
+	return json.Marshal(v)
+}
+
+func TestFeatureMarshalJSON_customProperties(t *testing.T) {
+	previous := CustomJSONMarshaler
+	CustomJSONMarshaler = propertyMarshaler{}
+	t.Cleanup(func() { CustomJSONMarshaler = previous })
+
+	f := NewFeature(nil)
+	f.Properties["custom"] = false
+	blob, err := f.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(blob, []byte(`"properties":{"custom":true}`)) {
+		t.Errorf("custom marshaler not used for properties: %s", blob)
+	}
+}
+
 func TestFeatureOf_json(t *testing.T) {
 	type S struct {
 		Int    int
