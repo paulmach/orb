@@ -44,6 +44,11 @@ func TestMarshalString(t *testing.T) {
 			expected: "POINT(1 2)",
 		},
 		{
+			name:     "point with exponents",
+			geo:      orb.Point{1e-5, -1e6},
+			expected: "POINT(1e-05 -1e+06)",
+		},
+		{
 			name:     "multipoint",
 			geo:      orb.MultiPoint{{1, 2}, {0.5, 1.5}},
 			expected: "MULTIPOINT((1 2),(0.5 1.5))",
