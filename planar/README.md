@@ -38,3 +38,22 @@ fmt.Println(l)
 // Output:
 // 12
 ```
+
+To test whether a point is on land, represent the lake as a hole in the
+mainland polygon and the island as a separate polygon.
+
+```go
+coast := orb.Ring{{0, 0}, {6, 0}, {6, 6}, {0, 6}, {0, 0}}
+lake := orb.Ring{{2, 2}, {2, 4}, {4, 4}, {4, 2}, {2, 2}}
+island := orb.Ring{{8, 0}, {10, 0}, {10, 2}, {8, 2}, {8, 0}}
+
+land := orb.MultiPolygon{{coast, lake}, {island}}
+
+fmt.Println(planar.MultiPolygonContains(land, orb.Point{1, 1})) // mainland
+fmt.Println(planar.MultiPolygonContains(land, orb.Point{3, 3})) // lake
+fmt.Println(planar.MultiPolygonContains(land, orb.Point{9, 1})) // island
+// Output:
+// true
+// false
+// true
+```

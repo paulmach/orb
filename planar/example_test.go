@@ -44,3 +44,20 @@ func ExampleLength() {
 	// Output:
 	// 12
 }
+
+func ExampleMultiPolygonContains() {
+	coast := orb.Ring{{0, 0}, {6, 0}, {6, 6}, {0, 6}, {0, 0}}
+	lake := orb.Ring{{2, 2}, {2, 4}, {4, 4}, {4, 2}, {2, 2}}
+	island := orb.Ring{{8, 0}, {10, 0}, {10, 2}, {8, 2}, {8, 0}}
+
+	// Rings after the first in a polygon are holes. Give the island its own polygon.
+	land := orb.MultiPolygon{{coast, lake}, {island}}
+
+	fmt.Println(planar.MultiPolygonContains(land, orb.Point{1, 1})) // mainland
+	fmt.Println(planar.MultiPolygonContains(land, orb.Point{3, 3})) // lake
+	fmt.Println(planar.MultiPolygonContains(land, orb.Point{9, 1})) // island
+	// Output:
+	// true
+	// false
+	// true
+}
