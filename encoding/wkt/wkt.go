@@ -2,7 +2,7 @@ package wkt
 
 import (
 	"bytes"
-	"fmt"
+	"strconv"
 
 	"github.com/paulmach/orb"
 )
@@ -26,7 +26,9 @@ func MarshalString(g orb.Geometry) string {
 func wkt(buf *bytes.Buffer, geom orb.Geometry) {
 	switch g := geom.(type) {
 	case orb.Point:
-		fmt.Fprintf(buf, "POINT(%g %g)", g[0], g[1])
+		buf.WriteString("POINT(")
+		writePoint(buf, g)
+		buf.WriteByte(')')
 	case orb.MultiPoint:
 		if len(g) == 0 {
 			buf.Write([]byte(`MULTIPOINT EMPTY`))
@@ -39,7 +41,9 @@ func wkt(buf *bytes.Buffer, geom orb.Geometry) {
 				buf.WriteByte(',')
 			}
 
-			fmt.Fprintf(buf, "(%g %g)", p[0], p[1])
+			buf.WriteByte('(')
+			writePoint(buf, p)
+			buf.WriteByte(')')
 		}
 		buf.WriteByte(')')
 	case orb.LineString:
@@ -128,7 +132,15 @@ func writeLineString(buf *bytes.Buffer, ls orb.LineString) {
 			buf.WriteByte(',')
 		}
 
-		fmt.Fprintf(buf, "%g %g", p[0], p[1])
+		writePoint(buf, p)
 	}
 	buf.WriteByte(')')
+}
+
+func writePoint(buf *bytes.Buffer, p orb.Point) {
+	var scratch [64]byte // Room for two float64 values in %g format and a space.
+	b := strconv.AppendFloat(scratch[:0], p[0], 'g', -1, 64)
+	b = append(b, ' ')
+	b = strconv.AppendFloat(b, p[1], 'g', -1, 64)
+	buf.Write(b)
 }

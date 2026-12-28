@@ -8,6 +8,17 @@ import (
 	"github.com/paulmach/orb"
 )
 
+func BenchmarkMarshalMultiPolygon(b *testing.B) {
+	var mp orb.MultiPolygon
+	loadJSON(b, "testdata/polygon.json", &mp)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		Marshal(mp)
+	}
+}
+
 func BenchmarkUnmarshalPoint(b *testing.B) {
 	var mp orb.MultiPolygon
 	loadJSON(b, "testdata/polygon.json", &mp)
