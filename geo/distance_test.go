@@ -146,13 +146,27 @@ func TestPointAtBearingAndDistance(t *testing.T) {
 			distance: 85194.89,
 			expected: orb.Point{-0.841153, 52.68179432},
 		},
+		{
+			name:     "north pole",
+			point:    orb.Point{20, 80},
+			bearing:  0,
+			distance: 10 * math.Pi / 180 * orb.EarthRadius,
+			expected: orb.Point{20, 90},
+		},
+		{
+			name:     "south pole",
+			point:    orb.Point{20, -80},
+			bearing:  180,
+			distance: 10 * math.Pi / 180 * orb.EarthRadius,
+			expected: orb.Point{20, -90},
+		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := PointAtBearingAndDistance(tc.point, tc.bearing, tc.distance)
 
-			if d := DistanceHaversine(actual, tc.expected); d > 1 {
+			if d := DistanceHaversine(actual, tc.expected); math.IsNaN(d) || d > 1 {
 				t.Errorf("expected %v, got %v (%vm away)", tc.expected, actual, d)
 			}
 		})
