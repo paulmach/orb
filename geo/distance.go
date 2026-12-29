@@ -80,7 +80,9 @@ func PointAtBearingAndDistance(p orb.Point, bearing, distance float64) orb.Point
 	bearingRadians := deg2rad(bearing)
 
 	distanceRatio := distance / orb.EarthRadius
-	bLat := math.Asin(math.Sin(aLat)*math.Cos(distanceRatio) + math.Cos(aLat)*math.Sin(distanceRatio)*math.Cos(bearingRadians))
+	sinLat := math.Sin(aLat)*math.Cos(distanceRatio) + math.Cos(aLat)*math.Sin(distanceRatio)*math.Cos(bearingRadians)
+	// Rounding can put sinLat just outside [-1, 1] at the poles.
+	bLat := math.Asin(math.Max(-1, math.Min(1, sinLat)))
 	bLon := aLon +
 		math.Atan2(
 			math.Sin(bearingRadians)*math.Sin(distanceRatio)*math.Cos(aLat),
