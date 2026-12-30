@@ -71,10 +71,14 @@ func (c Collection) GeoJSONType() string {
 	return "GeometryCollection"
 }
 
-// Dimensions returns the max of the dimensions of the collection.
+// Dimensions returns the maximum dimension of the non-nil geometries
+// in the collection, or -1 if there are none.
 func (c Collection) Dimensions() int {
 	max := -1
 	for _, g := range c {
+		if g == nil {
+			continue
+		}
 		if d := g.Dimensions(); d > max {
 			max = d
 		}

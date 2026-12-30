@@ -19,6 +19,10 @@ func TestGeometryDimensions(t *testing.T) {
 		{MultiPolygon{}, 2},
 		{Bound{}, 2},
 		{Collection{Point{}, LineString{}}, 1},
+		{Collection{nil, Point{}}, 0},
+		{Collection{Point{}, nil, LineString{}}, 1},
+		{Collection{Polygon{}, nil}, 2},
+		{Collection{nil}, -1},
 	}
 
 	for _, tc := range cases {
