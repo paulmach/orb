@@ -110,7 +110,12 @@ func (b Bound) Intersects(bound Bound) bool {
 }
 
 // Pad extends the bound in all directions by the given value.
+// An empty bound remains empty.
 func (b Bound) Pad(d float64) Bound {
+	if b.IsEmpty() {
+		return b
+	}
+
 	b.Min[0] -= d
 	b.Min[1] -= d
 
