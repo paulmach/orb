@@ -253,3 +253,16 @@ func TestBoundToPolygon(t *testing.T) {
 		t.Errorf("orientation should be ccw")
 	}
 }
+
+func TestBoundPadEmpty(t *testing.T) {
+	empty := MultiPoint{}.Bound()
+	if got := empty.Pad(2); !got.IsEmpty() {
+		t.Errorf("padding an empty multipoint produced %v", got)
+	}
+
+	point := Point{0, 0}.Bound()
+	want := Bound{Min: Point{-2, -2}, Max: Point{2, 2}}
+	if got := point.Pad(2); got != want {
+		t.Errorf("padding a point produced %v, want %v", got, want)
+	}
+}
