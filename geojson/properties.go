@@ -35,15 +35,22 @@ func (p Properties) MustBool(key string, def ...bool) bool {
 //
 //	myFunc(f.Properties.MustInt("param1"), f.Properties.MustInt("optional_param", 123))
 //
-// This function will panic if the value is present but not a number.
+// This function will panic if the value is present but not a number,
+// or if an int64 value does not fit in an int.
 func (p Properties) MustInt(key string, def ...int) int {
 	v := p[key]
-	if i, ok := v.(int); ok {
-		return i
-	}
-
-	if f, ok := v.(float64); ok {
-		return int(f)
+	switch n := v.(type) {
+	case int:
+		return n
+	case int32:
+		return int(n)
+	case int64:
+		if int64(int(n)) != n {
+			panic(fmt.Sprintf("integer out of range for int: %d", n))
+		}
+		return int(n)
+	case float64:
+		return int(n)
 	}
 
 	if v != nil {
@@ -66,12 +73,15 @@ func (p Properties) MustInt(key string, def ...int) int {
 // This function will panic if the value is present but not a number.
 func (p Properties) MustFloat64(key string, def ...float64) float64 {
 	v := p[key]
-	if f, ok := v.(float64); ok {
-		return f
-	}
-
-	if i, ok := v.(int); ok {
-		return float64(i)
+	switch n := v.(type) {
+	case float64:
+		return n
+	case int:
+		return float64(n)
+	case int32:
+		return float64(n)
+	case int64:
+		return float64(n)
 	}
 
 	if v != nil {
