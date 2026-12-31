@@ -1,6 +1,7 @@
 package geojson
 
 import (
+	"math"
 	"testing"
 )
 
@@ -94,6 +95,36 @@ func TestPropertiesMustFloat64(t *testing.T) {
 	i = f.Properties.MustFloat64("int")
 	if i != 1.0 {
 		t.Errorf("should work for ints")
+	}
+}
+
+func TestPropertiesBSONIntegers(t *testing.T) {
+	f := propertiesTestFeature()
+	f.Properties = Properties{"floors": 7, "elevation": int64(-12), "id": int64(math.MaxInt)}
+	data, err := f.MarshalBSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var decoded Feature
+	if err := decoded.UnmarshalBSON(data); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		key  string
+		want int
+	}{
+		{"floors", 7},
+		{"elevation", -12},
+		{"id", math.MaxInt},
+	} {
+		if got := decoded.Properties.MustInt(tc.key); got != tc.want {
+			t.Errorf("MustInt(%q) = %d, want %d", tc.key, got, tc.want)
+		}
+		if got := decoded.Properties.MustFloat64(tc.key); got != float64(tc.want) {
+			t.Errorf("MustFloat64(%q) = %v, want %v", tc.key, got, float64(tc.want))
+		}
 	}
 }
 
