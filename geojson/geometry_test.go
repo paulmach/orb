@@ -355,6 +355,11 @@ func TestHelperTypes(t *testing.T) {
 				t.Log(geo.Coordinates)
 			}
 
+			err = json.Unmarshal([]byte(`null`), tc.output)
+			if err != ErrInvalidGeometry {
+				t.Errorf("unmarshal null: got %v, want %v", err, ErrInvalidGeometry)
+			}
+
 			// invalid json should return error
 			err = json.Unmarshal([]byte(`{invalid}`), tc.output)
 			if err == nil {

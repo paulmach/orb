@@ -294,8 +294,7 @@ func (p Point) MarshalBSON() ([]byte, error) {
 
 // UnmarshalJSON will unmarshal the GeoJSON Point geometry.
 func (p *Point) UnmarshalJSON(data []byte) error {
-	g := &Geometry{}
-	err := unmarshalJSON(data, &g)
+	g, err := UnmarshalGeometry(data)
 	if err != nil {
 		return err
 	}
@@ -346,8 +345,7 @@ func (mp MultiPoint) MarshalBSON() ([]byte, error) {
 
 // UnmarshalJSON will unmarshal the GeoJSON MultiPoint geometry.
 func (mp *MultiPoint) UnmarshalJSON(data []byte) error {
-	g := &Geometry{}
-	err := unmarshalJSON(data, &g)
+	g, err := UnmarshalGeometry(data)
 	if err != nil {
 		return err
 	}
@@ -398,8 +396,7 @@ func (ls LineString) MarshalBSON() ([]byte, error) {
 
 // UnmarshalJSON will unmarshal the GeoJSON MultiPoint geometry.
 func (ls *LineString) UnmarshalJSON(data []byte) error {
-	g := &Geometry{}
-	err := unmarshalJSON(data, &g)
+	g, err := UnmarshalGeometry(data)
 	if err != nil {
 		return err
 	}
@@ -450,8 +447,7 @@ func (mls MultiLineString) MarshalBSON() ([]byte, error) {
 
 // UnmarshalJSON will unmarshal the GeoJSON MultiPoint geometry.
 func (mls *MultiLineString) UnmarshalJSON(data []byte) error {
-	g := &Geometry{}
-	err := unmarshalJSON(data, &g)
+	g, err := UnmarshalGeometry(data)
 	if err != nil {
 		return err
 	}
@@ -502,8 +498,7 @@ func (p Polygon) MarshalBSON() ([]byte, error) {
 
 // UnmarshalJSON will unmarshal the GeoJSON Polygon geometry.
 func (p *Polygon) UnmarshalJSON(data []byte) error {
-	g := &Geometry{}
-	err := unmarshalJSON(data, &g)
+	g, err := UnmarshalGeometry(data)
 	if err != nil {
 		return err
 	}
@@ -554,8 +549,7 @@ func (mp MultiPolygon) MarshalBSON() ([]byte, error) {
 
 // UnmarshalJSON will unmarshal the GeoJSON MultiPolygon geometry.
 func (mp *MultiPolygon) UnmarshalJSON(data []byte) error {
-	g := &Geometry{}
-	err := unmarshalJSON(data, &g)
+	g, err := UnmarshalGeometry(data)
 	if err != nil {
 		return err
 	}
