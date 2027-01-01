@@ -1,6 +1,7 @@
 package orb
 
 import (
+	"math"
 	"testing"
 )
 
@@ -251,5 +252,20 @@ func TestBoundToPolygon(t *testing.T) {
 
 	if bound.ToPolygon()[0].Orientation() != CCW {
 		t.Errorf("orientation should be ccw")
+	}
+}
+
+func TestBoundNaN(t *testing.T) {
+	bound := Bound{Min: Point{0, 0}, Max: Point{3, 5}}
+	nan := Point{math.NaN(), 1}
+
+	if bound.Contains(nan) {
+		t.Errorf("bound should not contain a NaN point")
+	}
+	if r := bound.Extend(nan); !r.Equal(bound) {
+		t.Errorf("extend with NaN point incorrect: %v != %v", r, bound)
+	}
+	if bound.Intersects(Bound{Min: nan, Max: Point{1, 1}}) {
+		t.Errorf("bound should not intersect a bound with NaN coordinates")
 	}
 }

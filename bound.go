@@ -43,6 +43,10 @@ func (b Bound) ToRing() Ring {
 
 // Extend grows the bound to include the new point.
 func (b Bound) Extend(point Point) Bound {
+	if math.IsNaN(point[0]) || math.IsNaN(point[1]) {
+		return b
+	}
+
 	if b.IsEmpty() {
 		return point.Bound()
 	}
@@ -81,6 +85,10 @@ func (b Bound) Union(other Bound) Bound {
 // Contains determines if the point is within the bound.
 // Points on the boundary are considered within.
 func (b Bound) Contains(point Point) bool {
+	if math.IsNaN(point[0]) || math.IsNaN(point[1]) {
+		return false
+	}
+
 	if point[1] < b.Min[1] || b.Max[1] < point[1] {
 		return false
 	}
@@ -95,6 +103,11 @@ func (b Bound) Contains(point Point) bool {
 // Intersects determines if two bounds intersect.
 // Returns true if they are touching.
 func (b Bound) Intersects(bound Bound) bool {
+	if math.IsNaN(b.Min[0]) || math.IsNaN(b.Min[1]) || math.IsNaN(b.Max[0]) || math.IsNaN(b.Max[1]) ||
+		math.IsNaN(bound.Min[0]) || math.IsNaN(bound.Min[1]) || math.IsNaN(bound.Max[0]) || math.IsNaN(bound.Max[1]) {
+		return false
+	}
+
 	if b.IsEmpty() || bound.IsEmpty() {
 		return false
 	}
