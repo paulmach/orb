@@ -89,6 +89,11 @@ func TestTrimSpaceBrackets_errors(t *testing.T) {
 			s:    "(1 2",
 			err:  ErrNotWKT,
 		},
+		{
+			name: "only start bracket",
+			s:    "(",
+			err:  ErrNotWKT,
+		},
 	}
 
 	for _, tc := range cases {
@@ -414,6 +419,11 @@ func TestUnmarshalLineString_errors(t *testing.T) {
 		{
 			name: "just name",
 			s:    "LINESTRING",
+			err:  ErrNotWKT,
+		},
+		{
+			name: "only start bracket",
+			s:    "LINESTRING(",
 			err:  ErrNotWKT,
 		},
 		{
