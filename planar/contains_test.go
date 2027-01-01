@@ -1,6 +1,7 @@
 package planar
 
 import (
+	"math"
 	"testing"
 
 	"github.com/paulmach/orb"
@@ -114,6 +115,23 @@ func TestRingContains(t *testing.T) {
 		if RingContains(ring, p) {
 			t.Errorf("index %d centroid: should not be inside", i)
 		}
+	}
+}
+
+func TestRingContainsNearlyVerticalEdge(t *testing.T) {
+	// The triangles share an edge with adjacent floating-point x coordinates.
+	// At y = 1 the edge is strictly to the right of x = 1.
+	a := orb.Point{1, 0}
+	b := orb.Point{math.Nextafter(1, 2), 2}
+	left := orb.Ring{{0, 0}, a, b, {0, 0}}
+	right := orb.Ring{a, {2, 0}, b, a}
+	p := orb.Point{1, 1}
+
+	if !RingContains(left, p) {
+		t.Errorf("%v should be inside the left triangle", p)
+	}
+	if RingContains(right, p) {
+		t.Errorf("%v should be outside the right triangle", p)
 	}
 }
 

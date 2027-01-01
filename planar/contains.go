@@ -1,10 +1,6 @@
 package planar
 
-import (
-	"math"
-
-	"github.com/paulmach/orb"
-)
+import "github.com/paulmach/orb"
 
 // RingContains returns true if the point is inside the ring.
 // Points on the boundary are considered in.
@@ -76,36 +72,20 @@ func rayIntersect(p, s, e orb.Point) (intersects, on bool) {
 		s, e = e, s
 	}
 
-	switch p[0] {
-	case s[0]:
-		if p[1] == s[1] {
-			// p == start
-			return false, true
-		} else if s[0] == e[0] {
-			// vertical segment (s -> e)
-			// return true if within the line, check to see if start or end is greater.
-			if s[1] > e[1] && s[1] >= p[1] && p[1] >= e[1] {
-				return false, true
-			}
-
-			if e[1] > s[1] && e[1] >= p[1] && p[1] >= s[1] {
-				return false, true
-			}
-		}
-
-		// Move the y coordinate to deal with degenerate case
-		p[0] = math.Nextafter(p[0], math.Inf(1))
-	case e[0]:
-		if p[1] == e[1] {
-			// matching the end point
-			return false, true
-		}
-
-		p[0] = math.Nextafter(p[0], math.Inf(1))
-	}
-
 	if p[0] < s[0] || p[0] > e[0] {
 		return false, false
+	}
+
+	// Count crossings on [s.x, e.x), but include both endpoints on the boundary.
+	// Shifting p by even one float can move it across a nearly vertical edge.
+	switch p[0] {
+	case s[0]:
+		if s[0] == e[0] {
+			return false, (s[1] <= p[1] && p[1] <= e[1]) || (e[1] <= p[1] && p[1] <= s[1])
+		}
+		return p[1] < s[1], p[1] == s[1]
+	case e[0]:
+		return false, p[1] == e[1]
 	}
 
 	if s[1] > e[1] {
