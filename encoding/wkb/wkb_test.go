@@ -39,6 +39,22 @@ func BenchmarkEncode_Point(b *testing.B) {
 	}
 }
 
+func BenchmarkEncode_MultiPoint(b *testing.B) {
+	g := make(orb.MultiPoint, 1024)
+	for i := range g {
+		g[i] = orb.Point{float64(i), float64(i + 1)}
+	}
+	e := NewEncoder(io.Discard)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := e.Encode(g); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func BenchmarkEncode_LineString(b *testing.B) {
 	g := orb.LineString{
 		{1, 1}, {2, 2}, {3, 3}, {4, 4}, {5, 5},

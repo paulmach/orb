@@ -137,20 +137,19 @@ func (e *Encoder) Encode(geom orb.Geometry, srid int) error {
 		geom = g.ToPolygon()
 	}
 
-	var b []byte
-	if e.order == binary.LittleEndian {
-		b = []byte{1}
-	} else {
-		b = []byte{0}
-	}
-
-	_, err := e.w.Write(b)
-	if err != nil {
-		return err
-	}
-
 	if e.buf == nil {
 		e.buf = make([]byte, 16)
+	}
+
+	if e.order == binary.LittleEndian {
+		e.buf[0] = 1
+	} else {
+		e.buf[0] = 0
+	}
+
+	_, err := e.w.Write(e.buf[:1])
+	if err != nil {
+		return err
 	}
 
 	switch g := geom.(type) {
