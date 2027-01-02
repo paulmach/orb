@@ -20,6 +20,14 @@ func Resample(ls orb.LineString, df orb.DistanceFunc, totalPoints int) orb.LineS
 		return ls
 	}
 
+	// With no interior samples, the result is independent of segment lengths.
+	switch totalPoints {
+	case 1:
+		return orb.LineString{ls[0]}
+	case 2:
+		return orb.LineString{ls[0], ls[len(ls)-1]}
+	}
+
 	// precomputes the total distance and intermediate distances
 	total, dists := precomputeDistances(ls, df)
 	return resample(ls, dists, total, totalPoints)
