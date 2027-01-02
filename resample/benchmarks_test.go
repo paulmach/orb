@@ -52,3 +52,12 @@ func testLineString1() orb.LineString {
 
 	return lineString
 }
+
+func BenchmarkResampleEndpoints(b *testing.B) {
+	ls := testLineString1()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		resample.Resample(ls, planar.Distance, 2)
+	}
+}

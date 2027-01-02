@@ -237,3 +237,18 @@ func TestResamplePositiveDistance(t *testing.T) {
 		})
 	}
 }
+
+func TestResampleEndpoints(t *testing.T) {
+	line := orb.LineString{{1, 2}, {3, 4}, {5, 6}}
+	df := func(a, b orb.Point) float64 {
+		t.Error("unexpected distance calculation for endpoints")
+		return planar.Distance(a, b)
+	}
+	for _, n := range []int{1, 2} {
+		got := Resample(line, df, n)
+		want := orb.LineString{{1, 2}, {5, 6}}[:n]
+		if !got.Equal(want) {
+			t.Errorf("Resample with %d points = %v, want %v", n, got, want)
+		}
+	}
+}
