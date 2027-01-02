@@ -191,17 +191,13 @@ func (g *Geometry) UnmarshalJSON(data []byte) error {
 		}
 		g.Coordinates = mp
 	case "GeometryCollection":
-		g.Coordinates = nil
-		g.Geometries = jg.Geometries
+		return g.setCollection(jg.Geometries)
 	default:
 		return ErrInvalidGeometry
 	}
 
-	if jg.Type != "GeometryCollection" {
-		g.Geometries = nil
-	}
-
-	g.Type = g.Geometry().GeoJSONType()
+	g.Geometries = nil
+	g.Type = jg.Type
 
 	return nil
 }
@@ -259,18 +255,24 @@ func (g *Geometry) UnmarshalBSON(data []byte) error {
 		}
 		g.Coordinates = mp
 	case "GeometryCollection":
-		g.Coordinates = nil
-		g.Geometries = bg.Geometries
+		return g.setCollection(bg.Geometries)
 	default:
 		return ErrInvalidGeometry
 	}
 
-	if bg.Type != "GeometryCollection" {
-		g.Geometries = nil
+	g.Geometries = nil
+	g.Type = bg.Type
+
+	return nil
+}
+
+func (g *Geometry) setCollection(geometries []*Geometry) error {
+	for _, geom := range geometries {
+		if geom == nil {
+			return ErrInvalidGeometry
+		}
 	}
-
-	g.Type = g.Geometry().GeoJSONType()
-
+	*g = Geometry{Type: "GeometryCollection", Geometries: geometries}
 	return nil
 }
 

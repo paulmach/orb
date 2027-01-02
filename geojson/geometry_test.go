@@ -2,6 +2,7 @@ package geojson
 
 import (
 	"encoding/json"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -235,6 +236,26 @@ func TestGeometryUnmarshal_errors(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGeometryCollectionNullMember(t *testing.T) {
+	t.Run("JSON", func(t *testing.T) {
+		_, err := UnmarshalGeometry([]byte(`{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1,2]},null]}`))
+		if !errors.Is(err, ErrInvalidGeometry) {
+			t.Fatalf("expected ErrInvalidGeometry, got %v", err)
+		}
+	})
+
+	t.Run("BSON", func(t *testing.T) {
+		data, err := bson.Marshal(bson.M{"type": "GeometryCollection", "geometries": bson.A{nil}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var g Geometry
+		if err := bson.Unmarshal(data, &g); !errors.Is(err, ErrInvalidGeometry) {
+			t.Fatalf("expected ErrInvalidGeometry, got %v", err)
+		}
+	})
 }
 
 func TestGeometryMarshalJSON_null(t *testing.T) {
